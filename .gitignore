@@ -9,6 +9,7 @@ dist/
 .gulp-metadata.json
 .local-hub/
 coverage/
+tmp/
 
 # Keep test fixture
 !tests/game.rbxl
