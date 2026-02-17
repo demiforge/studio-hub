@@ -23,10 +23,12 @@ export interface WsServerDeps {
     }
   >;
   subscriptionManager?: SubscriptionManager;
+  onUIEvent?: (type: string, data: unknown) => void;
 }
 
 export function createWsServer(deps: WsServerDeps): WebSocketServer {
-  const { studioManager, pendingResults, subscriptionManager } = deps;
+  const { studioManager, pendingResults, subscriptionManager, onUIEvent } =
+    deps;
 
   const wss = new WebSocketServer({ server: deps.httpServer });
 
@@ -44,6 +46,27 @@ export function createWsServer(deps: WsServerDeps): WebSocketServer {
 
       if (msg.type === "hello") {
         studioId = handleHello(ws, msg, studioManager);
+        if (studioId) {
+          const studio = studioManager.get(studioId);
+          if (studio) {
+            onUIEvent?.("studio_connected", {
+              studio: {
+                id: studio.id,
+                type: studio.type,
+                placeName: studio.placeName,
+                creatorName: studio.creatorName,
+                creatorType: studio.creatorType,
+                placeId: studio.placeId,
+                gameId: studio.gameId,
+                localPath: studio.localPath,
+                connectedAt: studio.connectedAt.toISOString(),
+                gameState: studio.gameState,
+                methods: studio.methods,
+                clientCount: 0,
+              },
+            });
+          }
+        }
         return;
       }
 
@@ -56,6 +79,10 @@ export function createWsServer(deps: WsServerDeps): WebSocketServer {
           break;
         case "state":
           handleState(studioId, msg, studioManager);
+          onUIEvent?.("studio_state_changed", {
+            studioId,
+            gameState: msg.gameState,
+          });
           break;
         case "pong":
           studioManager.heartbeat(studioId);
@@ -70,6 +97,7 @@ export function createWsServer(deps: WsServerDeps): WebSocketServer {
       if (studioId) {
         studioManager.unregisterById(studioId);
         subscriptionManager?.removeStudio(studioId);
+        onUIEvent?.("studio_disconnected", { studioId });
         console.log(`[WS] Studio disconnected: ${studioId}`);
       }
     });

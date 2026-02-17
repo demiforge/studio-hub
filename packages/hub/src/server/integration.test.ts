@@ -807,7 +807,7 @@ describe("Integration Tests", () => {
   });
 
   // ==================== Suite 7 ====================
-  describe("Suite 7: HTTP fallback（无 WS）", () => {
+  describe("Suite 7: Studio 生命周期端到端", () => {
     let server: IntegrationServer;
 
     beforeEach(async () => {
@@ -817,91 +817,7 @@ describe("Integration Tests", () => {
       await destroyServer(server);
     });
 
-    function makeStudioInfo(overrides?: Partial<StudioInfo>): StudioInfo {
-      return {
-        placeId: 0,
-        placeName: "HttpPlace",
-        gameId: 0,
-        userId: 0,
-        ...overrides,
-      };
-    }
-
-    it("7.1 仅 HTTP poll Studio, call → poll → result 完整流程", async () => {
-      const studioInfo = makeStudioInfo({
-        methods: [
-          {
-            name: "execute",
-            description: "exec",
-            inputSchema: {
-              type: "object",
-              properties: { code: { type: "string" } },
-            },
-            context: "both",
-          },
-        ],
-      } as Partial<StudioInfo>);
-
-      // 注册 Studio
-      await request(server.httpServer)
-        .post("/api/studio/poll")
-        .send({ studioInfo });
-
-      // call
-      const callDone = fireRequest(
-        request(server.httpServer)
-          .post("/api/studios/local:HttpPlace/call")
-          .send({
-            method: "execute",
-            params: { code: "1+1" },
-            timeout: 5,
-          }),
-      );
-      await new Promise((r) => setTimeout(r, 50));
-
-      // poll 取走 command
-      const pollRes = await request(server.httpServer)
-        .post("/api/studio/poll")
-        .send({ studioInfo });
-      expect(pollRes.body.commands).toHaveLength(1);
-      const cmd = pollRes.body.commands[0];
-
-      // result
-      await request(server.httpServer)
-        .post("/api/studio/result")
-        .send({ id: cmd.id, payload: { success: true, result: 2 } });
-
-      const res = await callDone;
-      expect(res.body.success).toBe(true);
-      expect(res.body.result).toBe(2);
-    });
-
-    it("7.2 WS Studio 断连后 GET studios 返回空", async () => {
-      const studio = await connectSimulatedStudio(server.port);
-
-      const listRes1 = await request(server.httpServer).get("/api/studios");
-      expect(listRes1.body.studios).toHaveLength(1);
-
-      studio.ws.close();
-      await new Promise((r) => setTimeout(r, 100));
-
-      const listRes2 = await request(server.httpServer).get("/api/studios");
-      expect(listRes2.body.studios).toHaveLength(0);
-    });
-  });
-
-  // ==================== Suite 8 ====================
-  describe("Suite 8: Studio 生命周期端到端", () => {
-    let server: IntegrationServer;
-
-    beforeEach(async () => {
-      server = await createIntegrationServer();
-    });
-    afterEach(async () => {
-      await destroyServer(server);
-    });
-
-    it("8.1 完整生命周期: hello → list → call → state → disconnect", async () => {
+    it("7.1 完整生命周期: hello → list → call → state → disconnect", async () => {
       // 1. WS 连接
       const studio = await connectSimulatedStudio(server.port, {
         placeName: "Lifecycle",
@@ -948,7 +864,7 @@ describe("Integration Tests", () => {
       expect(listRes2.body.studios).toHaveLength(0);
     });
 
-    it("8.2 多 Studio 独立断连", async () => {
+    it("7.2 多 Studio 独立断连", async () => {
       const s1 = await connectSimulatedStudio(server.port, {
         placeName: "Game1",
       });

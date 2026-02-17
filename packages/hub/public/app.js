@@ -1,6 +1,6 @@
 // Roblox Studio Hub - Web UI (Dynamic Tool Forms)
 
-const API_BASE = '';
+const API_BASE = "";
 let pollTimer = null;
 let lastEventTimestamp = 0;
 let selectedStudioId = null;
@@ -9,25 +9,25 @@ let studiosCache = [];
 let pluginToolsCache = [];
 
 // DOM Elements
-const hubStatus = document.getElementById('hubStatus');
-const studiosList = document.getElementById('studiosList');
-const toolSelector = document.getElementById('toolSelector');
-const toolForm = document.getElementById('toolForm');
-const resultBox = document.getElementById('resultBox');
-const toolWebSection = document.getElementById('toolWebSection');
-const toolWebIframe = document.getElementById('toolWebIframe');
+const hubStatus = document.getElementById("hubStatus");
+const studiosList = document.getElementById("studiosList");
+const toolSelector = document.getElementById("toolSelector");
+const toolForm = document.getElementById("toolForm");
+const resultBox = document.getElementById("resultBox");
+const toolWebSection = document.getElementById("toolWebSection");
+const toolWebIframe = document.getElementById("toolWebIframe");
 
 // Initialize
-document.addEventListener('DOMContentLoaded', () => {
+document.addEventListener("DOMContentLoaded", () => {
   initUI();
 });
 
 async function initUI() {
-  updateHubStatus(false, 'Connecting...');
+  updateHubStatus(false, "Connecting...");
 
   try {
-    const res = await fetch(API_BASE + '/api/ui/init');
-    if (!res.ok) throw new Error('Failed to fetch init data');
+    const res = await fetch(API_BASE + "/api/ui/init");
+    if (!res.ok) throw new Error("Failed to fetch init data");
 
     const data = await res.json();
     studiosCache = data.studios || [];
@@ -36,8 +36,8 @@ async function initUI() {
     updateHubStatus(true);
     startPolling();
   } catch (e) {
-    console.error('[UI] Init failed:', e);
-    updateHubStatus(false, 'Connection failed');
+    console.error("[UI] Init failed:", e);
+    updateHubStatus(false, "Connection failed");
     setTimeout(initUI, 3000);
   }
 }
@@ -50,8 +50,10 @@ function startPolling() {
 
 async function poll() {
   try {
-    const res = await fetch(API_BASE + '/api/ui/poll?since=' + lastEventTimestamp + '&timeout=30');
-    if (!res.ok) throw new Error('Poll failed');
+    const res = await fetch(
+      API_BASE + "/api/ui/poll?since=" + lastEventTimestamp + "&timeout=30",
+    );
+    if (!res.ok) throw new Error("Poll failed");
 
     const data = await res.json();
 
@@ -66,10 +68,10 @@ async function poll() {
 
     pollTimer = setTimeout(poll, 0);
   } catch (e) {
-    console.error('[UI] Poll error:', e);
-    updateHubStatus(false, 'Disconnected');
+    console.error("[UI] Poll error:", e);
+    updateHubStatus(false, "Disconnected");
     pollTimer = setTimeout(() => {
-      updateHubStatus(false, 'Reconnecting...');
+      updateHubStatus(false, "Reconnecting...");
       initUI();
     }, 3000);
   }
@@ -79,21 +81,30 @@ function handleEvent(event) {
   updateHubStatus(true);
 
   switch (event.type) {
-    case 'studio_connected': {
+    case "studio_connected": {
       const studio = event.data.studio;
-      studiosCache = studiosCache.filter(s => s.id !== studio.id);
+      studiosCache = studiosCache.filter((s) => s.id !== studio.id);
       studiosCache.push(studio);
       renderStudios();
       break;
     }
-    case 'studio_disconnected': {
+    case "studio_disconnected": {
       const disconnectedId = event.data.studioId;
-      studiosCache = studiosCache.filter(s => s.id !== disconnectedId);
+      studiosCache = studiosCache.filter((s) => s.id !== disconnectedId);
       if (selectedStudioId === disconnectedId) {
         selectedStudioId = null;
         selectedToolName = null;
       }
       renderStudios();
+      break;
+    }
+    case "studio_state_changed": {
+      const { studioId, gameState } = event.data;
+      const studio = studiosCache.find((s) => s.id === studioId);
+      if (studio) {
+        studio.gameState = gameState;
+        renderStudios();
+      }
       break;
     }
   }
@@ -102,7 +113,10 @@ function handleEvent(event) {
 // Render studios list
 function renderStudios() {
   if (studiosCache.length > 0) {
-    if (!selectedStudioId || !studiosCache.some(s => s.id === selectedStudioId)) {
+    if (
+      !selectedStudioId ||
+      !studiosCache.some((s) => s.id === selectedStudioId)
+    ) {
       selectedStudioId = studiosCache[0].id;
     }
   } else {
@@ -111,31 +125,54 @@ function renderStudios() {
 
   if (studiosCache.length === 0) {
     studiosList.innerHTML = '<div class="empty-state">No connections</div>';
-    toolSelector.innerHTML = '';
-    toolForm.innerHTML = '<div class="empty-state">Select a Studio to view available tools</div>';
+    toolSelector.innerHTML = "";
+    toolForm.innerHTML =
+      '<div class="empty-state">Select a Studio to view available tools</div>';
     return;
   }
 
-  studiosList.innerHTML = studiosCache.map(s => {
-    const displayName = escapeHtml(s.placeName);
-    const metaInfo = s.localPath ? escapeHtml(s.localPath) : formatTime(s.connectedAt);
-    const typeClass = s.type === 'place' ? 'type-place' : 'type-local';
-    const stateClass = s.gameState === 'play' ? 'state-play' : 'state-edit';
+  studiosList.innerHTML = studiosCache
+    .map((s) => {
+      const displayName = escapeHtml(s.placeName);
+      const metaInfo = s.localPath
+        ? escapeHtml(s.localPath)
+        : formatTime(s.connectedAt);
+      const typeClass = s.type === "place" ? "type-place" : "type-local";
+      const stateClass = s.gameState === "play" ? "state-play" : "state-edit";
 
-    return '<div class="studio-card' + (s.id === selectedStudioId ? ' selected' : '') + '" data-id="' + s.id + '">' +
-      '<div class="studio-info">' +
-        '<div class="studio-name">' + displayName + '</div>' +
-        '<div class="studio-meta">' + metaInfo + '</div>' +
-      '</div>' +
-      '<div class="studio-badges">' +
-        '<span class="badge ' + typeClass + '">' + s.type + '</span>' +
-        '<span class="badge ' + stateClass + '">' + (s.gameState || 'edit') + '</span>' +
-      '</div>' +
-    '</div>';
-  }).join('');
+      return (
+        '<div class="studio-card' +
+        (s.id === selectedStudioId ? " selected" : "") +
+        '" data-id="' +
+        s.id +
+        '">' +
+        '<div class="studio-info">' +
+        '<div class="studio-name">' +
+        displayName +
+        "</div>" +
+        '<div class="studio-meta">' +
+        metaInfo +
+        "</div>" +
+        "</div>" +
+        '<div class="studio-badges">' +
+        '<span class="badge ' +
+        typeClass +
+        '">' +
+        s.type +
+        "</span>" +
+        '<span class="badge ' +
+        stateClass +
+        '">' +
+        (s.gameState || "edit") +
+        "</span>" +
+        "</div>" +
+        "</div>"
+      );
+    })
+    .join("");
 
-  studiosList.querySelectorAll('.studio-card').forEach(card => {
-    card.addEventListener('click', () => {
+  studiosList.querySelectorAll(".studio-card").forEach((card) => {
+    card.addEventListener("click", () => {
       selectedStudioId = card.dataset.id;
       selectedToolName = null;
       renderStudios();
@@ -147,14 +184,14 @@ function renderStudios() {
 
 // Get selected studio
 function getSelectedStudio() {
-  return studiosCache.find(s => s.id === selectedStudioId) || null;
+  return studiosCache.find((s) => s.id === selectedStudioId) || null;
 }
 
 // Render tool selector buttons
 function renderToolSelector() {
   const studio = getSelectedStudio();
   if (!studio) {
-    toolSelector.innerHTML = '';
+    toolSelector.innerHTML = "";
     toolForm.innerHTML = '<div class="empty-state">Select a Studio</div>';
     return;
   }
@@ -163,22 +200,31 @@ function renderToolSelector() {
   const methods = getMergedMethods(studio);
 
   if (methods.length === 0) {
-    toolSelector.innerHTML = '';
+    toolSelector.innerHTML = "";
     toolForm.innerHTML = '<div class="empty-state">No tools available</div>';
     return;
   }
 
-  if (!selectedToolName || !methods.some(m => m.name === selectedToolName)) {
+  if (!selectedToolName || !methods.some((m) => m.name === selectedToolName)) {
     selectedToolName = methods[0].name;
   }
 
-  toolSelector.innerHTML = methods.map(m => {
-    return '<button class="tool-btn' + (m.name === selectedToolName ? ' active' : '') + '" data-tool="' + m.name + '">' +
-      escapeHtml(m.name) + '</button>';
-  }).join('');
+  toolSelector.innerHTML = methods
+    .map((m) => {
+      return (
+        '<button class="tool-btn' +
+        (m.name === selectedToolName ? " active" : "") +
+        '" data-tool="' +
+        m.name +
+        '">' +
+        escapeHtml(m.name) +
+        "</button>"
+      );
+    })
+    .join("");
 
-  toolSelector.querySelectorAll('.tool-btn').forEach(btn => {
-    btn.addEventListener('click', () => {
+  toolSelector.querySelectorAll(".tool-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
       selectedToolName = btn.dataset.tool;
       renderToolSelector();
     });
@@ -193,7 +239,7 @@ function getMergedMethods(studio) {
 
   // Add Hub-side methods from pluginTools if not in studio.methods
   for (const pt of pluginToolsCache) {
-    if (!methods.some(m => m.name === pt.name)) {
+    if (!methods.some((m) => m.name === pt.name)) {
       methods.push({
         name: pt.name,
         description: pt.description,
@@ -212,29 +258,38 @@ function renderToolForm() {
   if (!studio || !selectedToolName) return;
 
   const methods = getMergedMethods(studio);
-  const method = methods.find(m => m.name === selectedToolName);
+  const method = methods.find((m) => m.name === selectedToolName);
   if (!method) return;
 
-  const schema = method.inputSchema || { type: 'object', properties: {} };
+  const schema = method.inputSchema || { type: "object", properties: {} };
   const properties = schema.properties || {};
   const required = schema.required || [];
   const propEntries = Object.entries(properties);
 
-  let html = '';
+  let html = "";
 
   // Description
   if (method.description) {
-    html += '<div class="field-desc" style="margin-bottom:12px;color:#888;font-size:0.85rem">' +
-      escapeHtml(method.description) + '</div>';
+    html +=
+      '<div class="field-desc" style="margin-bottom:12px;color:#888;font-size:0.85rem">' +
+      escapeHtml(method.description) +
+      "</div>";
   }
 
   // Target selector (play mode)
-  if (studio.gameState === 'play' && method.target && method.target.length > 0) {
-    html += '<div class="target-selector">' +
-      '<label>Target:</label>' +
+  if (
+    studio.gameState === "play" &&
+    method.target &&
+    method.target.length > 0
+  ) {
+    html +=
+      '<div class="target-selector">' +
+      "<label>Target:</label>" +
       '<select id="targetSelect">' +
-      method.target.map(t => '<option value="' + t + '">' + t + '</option>').join('') +
-      '</select></div>';
+      method.target
+        .map((t) => '<option value="' + t + '">' + t + "</option>")
+        .join("") +
+      "</select></div>";
   }
 
   // Form fields from inputSchema
@@ -248,13 +303,16 @@ function renderToolForm() {
   }
 
   // Submit button
-  html += '<div class="form-actions">' +
+  html +=
+    '<div class="form-actions">' +
     '<button class="btn-primary" id="executeBtn">Execute</button></div>';
 
   toolForm.innerHTML = html;
 
   // Bind execute
-  document.getElementById('executeBtn').addEventListener('click', executeSelectedTool);
+  document
+    .getElementById("executeBtn")
+    .addEventListener("click", executeSelectedTool);
 
   // Tool web iframe
   updateToolWebIframe(method);
@@ -262,38 +320,82 @@ function renderToolForm() {
 
 // Render a single form field from JSON Schema property
 function renderFormField(name, prop, isRequired) {
-  const label = name + (isRequired ? ' *' : '');
-  const desc = prop.description || '';
-  let input = '';
+  const label = name + (isRequired ? " *" : "");
+  const desc = prop.description || "";
+  let input = "";
 
-  if (prop.type === 'string' && prop.enum) {
+  if (prop.type === "string" && prop.enum) {
     // Enum → select
-    input = '<select id="field_' + name + '">' +
-      prop.enum.map(v => '<option value="' + escapeHtml(v) + '">' + escapeHtml(v) + '</option>').join('') +
-      '</select>';
-  } else if (prop.type === 'string' && prop['x-file']) {
+    input =
+      '<select id="field_' +
+      name +
+      '">' +
+      prop.enum
+        .map(
+          (v) =>
+            '<option value="' +
+            escapeHtml(v) +
+            '">' +
+            escapeHtml(v) +
+            "</option>",
+        )
+        .join("") +
+      "</select>";
+  } else if (prop.type === "string" && prop["x-file"]) {
     // x-file → textarea (file:// URI or content)
-    input = '<textarea id="field_' + name + '" rows="6" placeholder="Enter code or file:// path"></textarea>';
-  } else if (prop.type === 'string') {
+    input =
+      '<textarea id="field_' +
+      name +
+      '" rows="6" placeholder="Enter code or file:// path"></textarea>';
+  } else if (prop.type === "string") {
     // Plain string → input or textarea for long text
-    input = '<input type="text" id="field_' + name + '" placeholder="' + escapeHtml(desc) + '">';
-  } else if (prop.type === 'number' || prop.type === 'integer') {
-    const defaultVal = prop.default !== undefined ? prop.default : '';
-    input = '<input type="number" id="field_' + name + '" value="' + defaultVal + '">';
-  } else if (prop.type === 'boolean') {
-    const checked = prop.default ? ' checked' : '';
-    input = '<label style="display:flex;align-items:center;gap:6px">' +
-      '<input type="checkbox" id="field_' + name + '"' + checked + '> ' + escapeHtml(desc || name) + '</label>';
-  } else if (prop.type === 'object') {
-    input = '<textarea id="field_' + name + '" rows="4" placeholder="JSON">{}</textarea>';
+    input =
+      '<input type="text" id="field_' +
+      name +
+      '" placeholder="' +
+      escapeHtml(desc) +
+      '">';
+  } else if (prop.type === "number" || prop.type === "integer") {
+    const defaultVal = prop.default !== undefined ? prop.default : "";
+    input =
+      '<input type="number" id="field_' +
+      name +
+      '" value="' +
+      defaultVal +
+      '">';
+  } else if (prop.type === "boolean") {
+    const checked = prop.default ? " checked" : "";
+    input =
+      '<label style="display:flex;align-items:center;gap:6px">' +
+      '<input type="checkbox" id="field_' +
+      name +
+      '"' +
+      checked +
+      "> " +
+      escapeHtml(desc || name) +
+      "</label>";
+  } else if (prop.type === "object") {
+    input =
+      '<textarea id="field_' +
+      name +
+      '" rows="4" placeholder="JSON">{}</textarea>';
   } else {
     input = '<input type="text" id="field_' + name + '">';
   }
 
-  return '<div class="form-field">' +
-    '<label for="field_' + name + '">' + escapeHtml(label) + '</label>' +
-    (desc && prop.type !== 'boolean' ? '<div class="field-desc">' + escapeHtml(desc) + '</div>' : '') +
-    input + '</div>';
+  return (
+    '<div class="form-field">' +
+    '<label for="field_' +
+    name +
+    '">' +
+    escapeHtml(label) +
+    "</label>" +
+    (desc && prop.type !== "boolean"
+      ? '<div class="field-desc">' + escapeHtml(desc) + "</div>"
+      : "") +
+    input +
+    "</div>"
+  );
 }
 
 // Collect form values
@@ -302,23 +404,23 @@ function collectFormValues() {
   if (!studio || !selectedToolName) return null;
 
   const methods = getMergedMethods(studio);
-  const method = methods.find(m => m.name === selectedToolName);
+  const method = methods.find((m) => m.name === selectedToolName);
   if (!method) return null;
 
-  const schema = method.inputSchema || { type: 'object', properties: {} };
+  const schema = method.inputSchema || { type: "object", properties: {} };
   const properties = schema.properties || {};
   const params = {};
 
   for (const [name, prop] of Object.entries(properties)) {
-    const el = document.getElementById('field_' + name);
+    const el = document.getElementById("field_" + name);
     if (!el) continue;
 
-    if (prop.type === 'boolean') {
+    if (prop.type === "boolean") {
       params[name] = el.checked;
-    } else if (prop.type === 'number' || prop.type === 'integer') {
+    } else if (prop.type === "number" || prop.type === "integer") {
       const val = el.value.trim();
-      if (val !== '') params[name] = Number(val);
-    } else if (prop.type === 'object') {
+      if (val !== "") params[name] = Number(val);
+    } else if (prop.type === "object") {
       try {
         params[name] = JSON.parse(el.value);
       } catch (e) {
@@ -326,12 +428,12 @@ function collectFormValues() {
       }
     } else {
       const val = el.value.trim();
-      if (val !== '') params[name] = val;
+      if (val !== "") params[name] = val;
     }
   }
 
   // Target
-  const targetEl = document.getElementById('targetSelect');
+  const targetEl = document.getElementById("targetSelect");
   if (targetEl) {
     params.target = targetEl.value;
   }
@@ -344,50 +446,60 @@ async function executeSelectedTool() {
   if (!selectedStudioId || !selectedToolName) return;
 
   const params = collectFormValues();
-  const executeBtn = document.getElementById('executeBtn');
+  const executeBtn = document.getElementById("executeBtn");
   executeBtn.disabled = true;
-  executeBtn.textContent = 'Executing...';
-  showResult('Executing...', false);
+  executeBtn.textContent = "Executing...";
+  showResult("Executing...", false);
 
   try {
-    const res = await fetch(API_BASE + '/api/studios/' + encodeURIComponent(selectedStudioId) + '/call', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ method: selectedToolName, params: params, timeout: 30 }),
-    });
+    const res = await fetch(
+      API_BASE +
+        "/api/studios/" +
+        encodeURIComponent(selectedStudioId) +
+        "/call",
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          method: selectedToolName,
+          params: params,
+          timeout: 30,
+        }),
+      },
+    );
 
     const data = await res.json();
 
     if (res.ok && data.success) {
-      let output = 'Success\n';
+      let output = "Success\n";
       if (data.result !== undefined && data.result !== null) {
-        output += '\nResult: ' + JSON.stringify(data.result, null, 2);
+        output += "\nResult: " + JSON.stringify(data.result, null, 2);
       }
       if (data.logs && data.logs.server && data.logs.server.length) {
-        output += '\n\nLogs:\n' + data.logs.server.join('\n');
+        output += "\n\nLogs:\n" + data.logs.server.join("\n");
       }
       showResult(output, false);
     } else {
-      let errorMsg = 'Failed\n';
-      if (data.error) errorMsg += '\n' + data.error;
+      let errorMsg = "Failed\n";
+      if (data.error) errorMsg += "\n" + data.error;
       if (data.errors) {
-        if (data.errors.server) errorMsg += '\nServer: ' + data.errors.server;
-        if (data.errors.client) errorMsg += '\nClient: ' + data.errors.client;
+        if (data.errors.server) errorMsg += "\nServer: " + data.errors.server;
+        if (data.errors.client) errorMsg += "\nClient: " + data.errors.client;
       }
       showResult(errorMsg, true);
     }
   } catch (e) {
-    showResult('Request failed: ' + e.message, true);
+    showResult("Request failed: " + e.message, true);
   } finally {
     executeBtn.disabled = false;
-    executeBtn.textContent = 'Execute';
+    executeBtn.textContent = "Execute";
   }
 }
 
 // Update tool web iframe
 function updateToolWebIframe(method) {
   // Find plugin tool info for web path
-  const pluginTool = pluginToolsCache.find(t => t.name === method.name);
+  const pluginTool = pluginToolsCache.find((t) => t.name === method.name);
   const webPath = method.web || (pluginTool && pluginTool.web);
 
   if (webPath) {
@@ -396,35 +508,35 @@ function updateToolWebIframe(method) {
     // We need the plugin name to build /plugins/<name><webPath>
     // For now, use the web path directly if it starts with /
     toolWebIframe.src = webPath;
-    toolWebSection.style.display = '';
+    toolWebSection.style.display = "";
   } else {
-    toolWebSection.style.display = 'none';
-    toolWebIframe.src = 'about:blank';
+    toolWebSection.style.display = "none";
+    toolWebIframe.src = "about:blank";
   }
 }
 
 // Show result
 function showResult(text, isError) {
   resultBox.textContent = text;
-  resultBox.className = 'result-box' + (isError ? ' error' : ' success');
+  resultBox.className = "result-box" + (isError ? " error" : " success");
 }
 
 function updateHubStatus(online, text) {
-  const dot = hubStatus.querySelector('.dot');
-  const span = hubStatus.querySelector('span:last-child');
+  const dot = hubStatus.querySelector(".dot");
+  const span = hubStatus.querySelector("span:last-child");
 
   if (online) {
-    dot.className = 'dot online';
-    span.textContent = text || 'Connected';
+    dot.className = "dot online";
+    span.textContent = text || "Connected";
   } else {
-    dot.className = 'dot offline';
-    span.textContent = text || 'Disconnected';
+    dot.className = "dot offline";
+    span.textContent = text || "Disconnected";
   }
 }
 
 // Utilities
 function escapeHtml(text) {
-  const div = document.createElement('div');
+  const div = document.createElement("div");
   div.textContent = text;
   return div.innerHTML;
 }

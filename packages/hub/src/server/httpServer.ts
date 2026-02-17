@@ -11,11 +11,7 @@ import {
   isServiceRunning,
   isRunningAsService,
 } from "../utils/serviceStatus.js";
-import type {
-  StudioListResponse,
-  StudioInfo,
-  StudioInstance,
-} from "../types.js";
+import type { StudioListResponse, StudioInstance } from "../types.js";
 import {
   resolveFileParams,
   findToolDescriptor,
@@ -40,14 +36,6 @@ const packageJsonPath = path.join(__dirname, "..", "..", "package.json");
 const packageJson = JSON.parse(fs.readFileSync(packageJsonPath, "utf-8"));
 const VERSION = packageJson.version;
 
-// 待执行的命令队列（studioId -> commands）
-export interface PendingCommand {
-  id: string;
-  type: string;
-  params: unknown;
-  createdAt: number;
-}
-
 // 等待结果的请求（requestId -> resolver）
 interface PendingResult {
   resolve: (result: unknown) => void;
@@ -71,9 +59,9 @@ export interface AppOptions {
 }
 
 export interface AppState {
-  pendingCommands: Map<string, PendingCommand[]>;
   pendingResults: Map<string, PendingResult>;
   subscriptionManager: SubscriptionManager;
+  addUIEvent: (type: string, data: unknown) => void;
 }
 
 /**
@@ -102,7 +90,6 @@ export function createApp(options: AppOptions): {
   }
 
   // === Internal state ===
-  const pendingCommands: Map<string, PendingCommand[]> = new Map();
   const pendingResults: Map<string, PendingResult> = new Map();
 
   // Subscription manager with WS forwarding
@@ -141,19 +128,6 @@ export function createApp(options: AppOptions): {
       }
     }
     waitingUIPolls.clear();
-  }
-
-  function sendCommandToStudio(
-    studioId: string,
-    command: PendingCommand,
-  ): boolean {
-    let queue = pendingCommands.get(studioId);
-    if (!queue) {
-      queue = [];
-      pendingCommands.set(studioId, queue);
-    }
-    queue.push(command);
-    return true;
   }
 
   function resolveStudio(id: string): StudioInstance | undefined {
@@ -205,116 +179,27 @@ export function createApp(options: AppOptions): {
         runtimeLogs: [],
       });
 
-      // WS 优先，HTTP 降级
       const ws = studioManager.getWs(studioId);
-      if (ws && ws.readyState === 1) {
-        ws.send(
-          serializeDownstreamMessage({
-            type: "command",
-            id,
-            method,
-            params: (params ?? {}) as Record<string, unknown>,
-          }),
-        );
-      } else {
-        const command: PendingCommand = {
-          id,
-          type: method,
-          params,
-          createdAt: Date.now(),
-        };
-        sendCommandToStudio(studioId, command);
+      if (!ws || ws.readyState !== 1) {
+        clearTimeout(timer);
+        pendingResults.delete(id);
+        resolve({
+          success: false,
+          error: "Studio not connected via WebSocket",
+        });
+        return;
       }
+
+      ws.send(
+        serializeDownstreamMessage({
+          type: "command",
+          id,
+          method,
+          params: (params ?? {}) as Record<string, unknown>,
+        }),
+      );
     });
   }
-
-  // ==================== Studio API ====================
-
-  // Studio 短轮询获取命令（同时作为注册/心跳）
-  app.post("/api/studio/poll", (req: Request, res: Response) => {
-    const studioInfo = req.body.studioInfo as StudioInfo | undefined;
-
-    if (!studioInfo) {
-      res.status(400).json({ error: "studioInfo is required" });
-      return;
-    }
-
-    if (!studioInfo.placeName) {
-      res.status(400).json({ error: "placeName is required" });
-      return;
-    }
-
-    // 生成 studioId
-    let studioId: string;
-    if (studioInfo.placeId > 0) {
-      studioId = `place:${studioInfo.placeId}`;
-    } else if (studioInfo.localPath) {
-      studioId = `path:${studioInfo.localPath}`;
-    } else {
-      studioId = `local:${studioInfo.placeName}`;
-    }
-
-    // 注册或更新 Studio
-    let studio: StudioInstance | undefined = studioManager.get(studioId);
-
-    if (!studio) {
-      const newStudio = studioManager.register(studioInfo);
-      if (newStudio) {
-        studio = newStudio;
-        console.log(`[HTTP] Studio registered via poll: ${studioId}`);
-
-        addUIEvent("studio_connected", {
-          studio: {
-            id: studio.id,
-            type: studio.type,
-            placeName: studio.placeName,
-            creatorName: studio.creatorName,
-            creatorType: studio.creatorType,
-            placeId: studio.placeId,
-            gameId: studio.gameId,
-            localPath: studio.localPath,
-            connectedAt: studio.connectedAt.toISOString(),
-            clientCount: 0,
-          },
-        });
-      }
-    } else {
-      studioManager.heartbeat(studioId, studioInfo);
-    }
-
-    // 检查是否有待处理的命令
-    const queue = pendingCommands.get(studioId);
-    if (queue && queue.length > 0) {
-      const commands = queue.splice(0, queue.length);
-      res.json({ studioId, commands });
-      return;
-    }
-
-    // 短轮询：无待处理命令，立即返回空列表
-    res.json({ studioId, commands: [] });
-  });
-
-  // Studio 返回执行结果
-  app.post("/api/studio/result", (req: Request, res: Response) => {
-    const { id, payload } = req.body as { id: string; payload: unknown };
-
-    if (!id) {
-      res.status(400).json({ error: "id is required" });
-      return;
-    }
-
-    const pending = pendingResults.get(id);
-    if (pending) {
-      clearTimeout(pending.timer);
-      pending.resolve({
-        ...(payload as object),
-        runtimeLogs: pending.runtimeLogs,
-      });
-      pendingResults.delete(id);
-    }
-
-    res.json({ success: true });
-  });
 
   // ==================== Client API ====================
 
@@ -416,10 +301,14 @@ export function createApp(options: AppOptions): {
           studio,
         );
 
-        // 成功后更新 gameState
+        // 成功后更新 gameState 并通知 UI
         if (result.success) {
           const newState = method === "startGame" ? "play" : "edit";
           studioManager.updateGameState(studio.id, newState);
+          addUIEvent("studio_state_changed", {
+            studioId: studio.id,
+            gameState: newState,
+          });
         }
 
         res.json(result);
@@ -596,7 +485,7 @@ export function createApp(options: AppOptions): {
 
   return {
     app,
-    state: { pendingCommands, pendingResults, subscriptionManager },
+    state: { pendingResults, subscriptionManager, addUIEvent },
   };
 }
 
@@ -616,30 +505,13 @@ export function createHttpServer(port: number = 8080) {
     studioManager: defaultStudioManager,
     pendingResults: state.pendingResults,
     subscriptionManager: state.subscriptionManager,
+    onUIEvent: state.addUIEvent,
   });
 
   server.listen(port, () => {
     console.log(`🐉 Roblox Studio Hub running at http://localhost:${port}`);
-    console.log(`   Studio API:`);
-    console.log(`   - POST /api/studio/poll (HTTP)`);
-    console.log(`   - WebSocket ws://localhost:${port}`);
+    console.log(`   WebSocket ws://localhost:${port}`);
   });
-
-  // 定期清理超时的 HTTP Studio（WS Studio 由 WS close 事件清理）
-  // 短轮询间隔 2s，35s 无心跳视为离线
-  setInterval(() => {
-    const now = Date.now();
-    const studios = defaultStudioManager.getAll();
-    for (const studio of studios) {
-      // 有 WS 连接的 Studio 不受 HTTP 心跳超时影响
-      if (defaultStudioManager.hasWs(studio.id)) continue;
-      if (now - studio.lastHeartbeat > 35000) {
-        console.log(`[HTTP] Studio timeout, removing: ${studio.id}`);
-        defaultStudioManager.unregisterById(studio.id);
-        state.pendingCommands.delete(studio.id);
-      }
-    }
-  }, 10000);
 
   return server;
 }
