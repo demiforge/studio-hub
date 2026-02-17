@@ -90,18 +90,6 @@ if not replicatedStorage then
 	process.exit(1)
 end
 
--- Set LocalPlacePath attribute on Workspace so Runtime can identify this place
-local workspace = nil
-for _, child in place:GetChildren() do
-	if child.ClassName == "Workspace" then
-		workspace = child
-		break
-	end
-end
-if workspace then
-	workspace:SetAttribute("LocalPlacePath", placePath)
-end
-
 -- Remove existing __HubRuntime__ if present
 for _, child in replicatedStorage:GetChildren() do
 	if child.Name == "__HubRuntime__" then
@@ -114,7 +102,8 @@ end
 runtimeRoot.Name = "__HubRuntime__"
 runtimeRoot.Parent = replicatedStorage
 
--- Set HubPort attribute if --port was specified
+-- Set attributes on __HubRuntime__
+runtimeRoot:SetAttribute("LocalPlacePath", placePath)
 if hubPort then
 	runtimeRoot:SetAttribute("HubPort", hubPort)
 end

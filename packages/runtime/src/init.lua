@@ -286,8 +286,7 @@ function Runtime:getStudioInfo(): { [string]: any }
 		end)
 	else
 		pcall(function()
-			local workspace = game:GetService("Workspace")
-			localPath = workspace:GetAttribute("LocalPlacePath")
+			localPath = script:GetAttribute("LocalPlacePath")
 		end)
 	end
 
