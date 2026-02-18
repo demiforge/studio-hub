@@ -1,6 +1,6 @@
 {
   "name": "@demiforge/studio-hub",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "description": "WebSocket hub for managing multiple Roblox Studio instances",
   "main": "dist/index.js",
   "type": "module",
