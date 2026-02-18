@@ -1,5 +1,6 @@
 {
 	"aliases": {
-		"mock-studio": "./packages/mock-studio/lib"
+		"mock-studio": "./packages/mock-studio/lib",
+		"testez": "./packages/testez/src/TestEZ"
 	}
 }
