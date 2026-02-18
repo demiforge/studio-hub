@@ -42,9 +42,12 @@ export function mountPluginWebRoutes(
   const entries = fs.readdirSync(pluginsDir, { withFileTypes: true });
 
   for (const entry of entries) {
-    if (!entry.isDirectory()) continue;
-
     const pluginDir = path.join(pluginsDir, entry.name);
+    if (
+      !entry.isDirectory() &&
+      !(entry.isSymbolicLink() && fs.statSync(pluginDir).isDirectory())
+    )
+      continue;
     const manifest = readManifest(pluginDir);
     if (!manifest?.web) continue;
 

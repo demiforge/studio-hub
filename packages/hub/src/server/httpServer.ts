@@ -82,11 +82,16 @@ export function createApp(options: AppOptions): {
   }
 
   // Plugin Web UI 静态服务
+  // toolWebPaths: toolName → full web path (e.g. "runTests" → "/plugins/testez-runner/index.html")
+  let toolWebPaths: Readonly<Record<string, string>> = {};
   if (pluginsDir) {
     const pluginWebInfos = mountPluginWebRoutes(app, pluginsDir);
+    const merged: Record<string, string> = {};
     for (const info of pluginWebInfos) {
       console.log(`[HTTP] Plugin Web UI mounted: ${info.mountPath}`);
+      Object.assign(merged, info.toolWebPaths);
     }
+    toolWebPaths = merged;
   }
 
   // === Internal state ===
@@ -464,6 +469,7 @@ export function createApp(options: AppOptions): {
         clientCount: 0,
       })),
       pluginTools,
+      toolWebPaths,
     });
   });
 

@@ -1,3 +1,8 @@
+--[[
+	TestEZ v0.4.1
+	Lua testing framework with path-based requires for Lune compatibility.
+]]
+
 local Expectation = require("./Expectation")
 local TestBootstrap = require("./TestBootstrap")
 local TestEnum = require("./TestEnum")

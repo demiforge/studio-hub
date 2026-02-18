@@ -7,6 +7,7 @@ let selectedStudioId = null;
 let selectedToolName = null;
 let studiosCache = [];
 let pluginToolsCache = [];
+let toolWebPathsCache = {};
 
 // DOM Elements
 const hubStatus = document.getElementById("hubStatus");
@@ -32,6 +33,7 @@ async function initUI() {
     const data = await res.json();
     studiosCache = data.studios || [];
     pluginToolsCache = data.pluginTools || [];
+    toolWebPathsCache = data.toolWebPaths || {};
     renderStudios();
     updateHubStatus(true);
     startPolling();
@@ -261,6 +263,23 @@ function renderToolForm() {
   const method = methods.find((m) => m.name === selectedToolName);
   if (!method) return;
 
+  // Check if tool has a dedicated web page
+  const fullWebPath = toolWebPathsCache[method.name];
+  if (fullWebPath) {
+    // Hide form + result, show iframe as primary UI
+    toolForm.style.display = "none";
+    document.querySelector(".result-section").style.display = "none";
+    toolWebIframe.src = fullWebPath;
+    toolWebSection.style.display = "";
+    return;
+  }
+
+  // No web page — show standard form, hide iframe
+  toolForm.style.display = "";
+  document.querySelector(".result-section").style.display = "";
+  toolWebSection.style.display = "none";
+  toolWebIframe.src = "about:blank";
+
   const schema = method.inputSchema || { type: "object", properties: {} };
   const properties = schema.properties || {};
   const required = schema.required || [];
@@ -313,9 +332,6 @@ function renderToolForm() {
   document
     .getElementById("executeBtn")
     .addEventListener("click", executeSelectedTool);
-
-  // Tool web iframe
-  updateToolWebIframe(method);
 }
 
 // Render a single form field from JSON Schema property
@@ -493,25 +509,6 @@ async function executeSelectedTool() {
   } finally {
     executeBtn.disabled = false;
     executeBtn.textContent = "Execute";
-  }
-}
-
-// Update tool web iframe
-function updateToolWebIframe(method) {
-  // Find plugin tool info for web path
-  const pluginTool = pluginToolsCache.find((t) => t.name === method.name);
-  const webPath = method.web || (pluginTool && pluginTool.web);
-
-  if (webPath) {
-    // Construct full URL from plugin mount path
-    // web paths like "/tools/entities" are relative to plugin's mount path
-    // We need the plugin name to build /plugins/<name><webPath>
-    // For now, use the web path directly if it starts with /
-    toolWebIframe.src = webPath;
-    toolWebSection.style.display = "";
-  } else {
-    toolWebSection.style.display = "none";
-    toolWebIframe.src = "about:blank";
   }
 }
 

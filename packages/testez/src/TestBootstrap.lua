@@ -6,7 +6,6 @@ local TestPlanner = require("./TestPlanner")
 local TestRunner = require("./TestRunner")
 local TextReporter = require("./Reporters/TextReporter")
 
--- tick: Roblox global in Studio, os.clock in Lune
 local tick = tick or os.clock
 
 local TestBootstrap = {}

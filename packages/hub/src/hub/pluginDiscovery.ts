@@ -35,9 +35,14 @@ export function discoverPluginTools(): ReadonlyArray<PluginTool> {
 
   const entries = fs.readdirSync(pluginsDir, { withFileTypes: true });
   for (const entry of entries) {
-    if (!entry.isDirectory()) continue;
+    const pluginDir = path.join(pluginsDir, entry.name);
+    if (
+      !entry.isDirectory() &&
+      !(entry.isSymbolicLink() && fs.statSync(pluginDir).isDirectory())
+    )
+      continue;
 
-    const manifest = readPluginManifest(path.join(pluginsDir, entry.name));
+    const manifest = readPluginManifest(pluginDir);
     if (manifest?.tools) {
       tools.push(...manifest.tools);
     }
@@ -57,9 +62,14 @@ export function discoverPlugins(): ReadonlyArray<PluginManifest> {
 
   const entries = fs.readdirSync(pluginsDir, { withFileTypes: true });
   for (const entry of entries) {
-    if (!entry.isDirectory()) continue;
+    const pluginDir = path.join(pluginsDir, entry.name);
+    if (
+      !entry.isDirectory() &&
+      !(entry.isSymbolicLink() && fs.statSync(pluginDir).isDirectory())
+    )
+      continue;
 
-    const manifest = readPluginManifest(path.join(pluginsDir, entry.name));
+    const manifest = readPluginManifest(pluginDir);
     if (manifest) {
       manifests.push(manifest);
     }
