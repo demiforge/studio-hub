@@ -472,7 +472,7 @@ RunService.Heartbeat:Connect(function()
 		if ws then
 			-- Try to send a keepalive; if it fails, connection is dead
 			local ok = pcall(function()
-				ws:Send(HttpService:JSONEncode({ type = "ping" }))
+				ws:Send(HttpService:JSONEncode({ type = "pong" }))
 			end)
 			if not ok then
 				ws = nil

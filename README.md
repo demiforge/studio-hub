@@ -848,8 +848,8 @@ context: `both`，target: `["server", "client"]`
 
 `code` 是唯一的工具参数。`target` 是框架级参数，通过 CLI `--target`、HTTP `target` 字段、MCP `_target` 传递，不在工具 params 内。
 
-- **edit 模式**：通过 `loadstring()` 直接执行，无需 target
-- **play 模式**：通过脚本注入到指定环境，必须指定 target
+- **edit 模式**：通过 `loadstring()` 直接执行，同步返回结果，无需 target
+- **play 模式**：通过脚本注入到指定环境，返回注入状态（非执行结果），必须指定 target
 
 ```bash
 # edit 模式 — 直接执行，无需 target
@@ -1472,9 +1472,9 @@ Studio Plugin 通过 WebSocket 与 Hub 通信。协议基于 JSON 消息。
 ```
 Studio Plugin 启动
   │
-  ├─ ws.connect("ws://localhost:35888")
-  │
   ├─ Runtime:loadPlugins()
+  │
+  ├─ ws.connect("ws://localhost:35888")
   │
   ├─ ws.send({ type: "hello", studioInfo, methods, gameState })
   │

@@ -1,6 +1,11 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { isHubMethod, executeHubMethod } from "./hubMethods.js";
+import {
+  isHubMethod,
+  executeHubMethod,
+  buildHubMethodMap,
+} from "./hubMethods.js";
 import type { StudioInstance } from "../types.js";
+import type { PluginManifest } from "./pluginTypes.js";
 
 /**
  * promisify(execFile) 依赖 execFile[util.promisify.custom] 返回 { stdout, stderr }。
@@ -47,19 +52,79 @@ describe("hubMethods", () => {
     vi.clearAllMocks();
   });
 
-  describe("isHubMethod", () => {
+  describe("buildHubMethodMap + isHubMethod", () => {
+    const gameControlManifest: PluginManifest = {
+      name: "game-control",
+      version: "1.0.0",
+      description: "Game control",
+      hubSide: true,
+      tools: [
+        {
+          name: "startGame",
+          description: "Start game",
+          context: "edit",
+          inputSchema: { type: "object" },
+        },
+        {
+          name: "stopGame",
+          description: "Stop game",
+          context: "play",
+          inputSchema: { type: "object" },
+        },
+      ],
+    };
+
+    const hubMethodMap = buildHubMethodMap([gameControlManifest]);
+
     it("应当识别 startGame 为 Hub 方法", () => {
-      expect(isHubMethod("startGame")).toBe(true);
+      expect(isHubMethod("startGame", hubMethodMap)).toBe(true);
     });
 
     it("应当识别 stopGame 为 Hub 方法", () => {
-      expect(isHubMethod("stopGame")).toBe(true);
+      expect(isHubMethod("stopGame", hubMethodMap)).toBe(true);
     });
 
     it("应当不识别普通方法", () => {
-      expect(isHubMethod("execute")).toBe(false);
-      expect(isHubMethod("getStudioInfo")).toBe(false);
-      expect(isHubMethod("unknown")).toBe(false);
+      expect(isHubMethod("execute", hubMethodMap)).toBe(false);
+      expect(isHubMethod("getStudioInfo", hubMethodMap)).toBe(false);
+      expect(isHubMethod("unknown", hubMethodMap)).toBe(false);
+    });
+
+    it("应当从自定义 hubSide 插件发现方法", () => {
+      const customManifest: PluginManifest = {
+        name: "custom-hub",
+        version: "0.1.0",
+        description: "Custom",
+        hubSide: true,
+        tools: [
+          {
+            name: "myHubTool",
+            description: "Custom tool",
+            context: "both",
+            inputSchema: { type: "object" },
+          },
+        ],
+      };
+      const map = buildHubMethodMap([gameControlManifest, customManifest]);
+      expect(isHubMethod("myHubTool", map)).toBe(true);
+      expect(isHubMethod("startGame", map)).toBe(true);
+    });
+
+    it("应当忽略非 hubSide 插件", () => {
+      const nonHubManifest: PluginManifest = {
+        name: "execute",
+        version: "0.2.0",
+        description: "Execute",
+        tools: [
+          {
+            name: "execute",
+            description: "Execute code",
+            inputSchema: { type: "object" },
+          },
+        ],
+      };
+      const map = buildHubMethodMap([nonHubManifest]);
+      expect(isHubMethod("execute", map)).toBe(false);
     });
   });
 
@@ -124,6 +189,31 @@ describe("hubMethods", () => {
 
       expect(result.success).toBe(false);
       expect(result.error).toContain("rspo crash");
+    });
+
+    it("应当在 startGame mode=run 时返回暂不支持", async () => {
+      const result = await executeHubMethod(
+        "startGame",
+        { mode: "run" },
+        makeStudio(),
+      );
+
+      expect(result.success).toBe(false);
+      expect(result.error).toContain("run mode");
+      expect(mockExecFileAsync).not.toHaveBeenCalled();
+    });
+
+    it("应当在 startGame mode=play 时正常执行", async () => {
+      mockRspoSuccess({ success: true, message: "Game started" });
+
+      const result = await executeHubMethod(
+        "startGame",
+        { mode: "play" },
+        makeStudio(),
+      );
+
+      expect(result.success).toBe(true);
+      expect(result.result).toBe("Game started");
     });
 
     it("应当返回未知方法错误", async () => {

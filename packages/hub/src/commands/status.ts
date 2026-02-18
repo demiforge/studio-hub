@@ -7,18 +7,52 @@ import { formatDuration } from "../utils/formatDuration.js";
 const PORT = parseInt(process.env.STUDIO_HUB_PORT || "35888", 10);
 
 /**
+ * 从运行中的 Hub 服务获取状态信息
+ */
+async function fetchServiceStatus(): Promise<{
+  uptime?: number;
+  runningAsService?: boolean;
+} | null> {
+  try {
+    const response = await fetch(`http://localhost:${PORT}/api/status`);
+    const data = (await response.json()) as {
+      uptime?: number;
+      runningAsService?: boolean;
+    };
+    return data;
+  } catch {
+    return null;
+  }
+}
+
+/**
  * hub status — 显示 Hub 服务状态
  */
 export async function showStatus(version: string): Promise<void> {
   const installed = await isInstalledAsService();
   const httpRunning = await isServiceRunning();
 
+  let uptimeStr = "-";
+  let runningAsService = false;
+  if (httpRunning) {
+    const serviceStatus = await fetchServiceStatus();
+    if (serviceStatus) {
+      if (serviceStatus.uptime != null) {
+        uptimeStr = formatDuration(serviceStatus.uptime * 1000);
+      }
+      runningAsService = serviceStatus.runningAsService ?? false;
+    }
+  }
+
   console.log(`
 Studio Hub v${version}
 
   已注册为服务: ${installed ? "✅ 是" : "❌ 否"}
   服务运行中:   ${httpRunning ? "✅ 是" : "❌ 否"} (端口 ${PORT})
+  运行方式:     ${httpRunning ? (runningAsService ? "系统服务" : "手动启动") : "-"}
+  运行时间:     ${uptimeStr}
   平台:         ${process.platform}
+  Node 版本:    ${process.version}
 `);
 
   if (httpRunning && !installed) {

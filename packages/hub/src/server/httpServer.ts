@@ -16,7 +16,7 @@ import {
   resolveFileParams,
   findToolDescriptor,
 } from "../utils/fileResolver.js";
-import { discoverPluginToolsMultiLevel } from "../hub/pluginDiscovery.js";
+import { discoverPluginManifestsMultiLevel } from "../hub/pluginDiscovery.js";
 import { getPluginsDir } from "../hub/hubPaths.js";
 import type { PluginToolDef } from "../hub/pluginTypes.js";
 import { SubscriptionManager } from "../hub/subscriptionManager.js";
@@ -25,7 +25,13 @@ import {
   serializeDownstreamMessage,
   isMethodAllowedForState,
 } from "./wsProtocol.js";
-import { isHubMethod, executeHubMethod } from "../hub/hubMethods.js";
+import {
+  isHubMethod,
+  getHubMethodContext,
+  executeHubMethod,
+  buildHubMethodMap,
+  type HubMethodInfo,
+} from "../hub/hubMethods.js";
 import { mountPluginWebRoutes } from "./pluginWebServer.js";
 
 const __filename = fileURLToPath(import.meta.url);
@@ -53,6 +59,7 @@ interface UIEvent {
 export interface AppOptions {
   studioManager: StudioManager;
   pluginTools?: ReadonlyArray<PluginToolDef>;
+  hubMethodMap?: ReadonlyMap<string, HubMethodInfo>;
   staticDir?: string;
   pluginsDir?: string;
   subscriptionManager?: SubscriptionManager;
@@ -69,6 +76,7 @@ interface RouteContext {
   readonly app: express.Express;
   readonly studioManager: StudioManager;
   readonly pluginTools: ReadonlyArray<PluginToolDef>;
+  readonly hubMethodMap: ReadonlyMap<string, HubMethodInfo>;
   readonly subscriptionManager: SubscriptionManager;
   readonly pendingResults: Map<string, PendingResult>;
   readonly toolWebPaths: Readonly<Record<string, string>>;
@@ -103,10 +111,10 @@ function registerStudioRoutes(ctx: RouteContext): void {
       studios: studios.map((s) => ({
         id: s.id,
         type: s.type,
-        placeId: s.placeId,
+        placeId: s.placeId || undefined,
         placeName: s.placeName,
         connectedAt: s.connectedAt.toISOString(),
-        clientCount: 0,
+        clientCount: studioManager.getWs(s.id)?.readyState === 1 ? 1 : 0,
       })),
     };
     res.json(response);
@@ -121,13 +129,11 @@ function registerStudioRoutes(ctx: RouteContext): void {
     res.json({
       id: studio.id,
       type: studio.type,
-      placeId: studio.placeId,
+      placeId: studio.placeId || undefined,
       placeName: studio.placeName,
-      gameId: studio.gameId,
-      userId: studio.userId,
       gameState: studio.gameState,
       connectedAt: studio.connectedAt.toISOString(),
-      clientCount: 0,
+      clientCount: studioManager.getWs(studio.id)?.readyState === 1 ? 1 : 0,
     });
   });
 
@@ -137,7 +143,12 @@ function registerStudioRoutes(ctx: RouteContext): void {
       res.status(404).json({ error: "Studio not found" });
       return;
     }
-    res.json({ methods: studio.methods });
+    res.json({
+      methods: studio.methods.map((m) => ({
+        ...m,
+        context: m.context ?? "both",
+      })),
+    });
   });
 
   app.get("/api/studios/:id/logs", (req: Request, res: Response) => {
@@ -183,7 +194,7 @@ function registerCallRoute(ctx: RouteContext): void {
     }
 
     // Hub-side 方法：不转发到 Studio，由 Hub 直接处理
-    if (isHubMethod(method)) {
+    if (isHubMethod(method, ctx.hubMethodMap)) {
       await handleHubMethod(ctx, res, studio, method, params);
       return;
     }
@@ -243,8 +254,8 @@ async function handleHubMethod(
   method: string,
   params: unknown,
 ): Promise<void> {
-  const requiredContext = method === "startGame" ? "edit" : "play";
-  if (studio.gameState !== requiredContext) {
+  const requiredContext = getHubMethodContext(method, ctx.hubMethodMap);
+  if (requiredContext !== "both" && studio.gameState !== requiredContext) {
     res.status(400).json({
       error: `Method "${method}" requires context "${requiredContext}", but studio is in "${studio.gameState}" state`,
     });
@@ -373,7 +384,7 @@ function registerUIRoutes(
         connectedAt: s.connectedAt.toISOString(),
         gameState: s.gameState,
         methods: s.methods,
-        clientCount: 0,
+        clientCount: studioManager.getWs(s.id)?.readyState === 1 ? 1 : 0,
       })),
       pluginTools,
       toolWebPaths,
@@ -408,7 +419,7 @@ function createRouteContext(
   toolWebPaths: Readonly<Record<string, string>>,
   addUIEvent: (type: string, data: unknown) => void,
 ): RouteContext {
-  const { studioManager, pluginTools = [] } = options;
+  const { studioManager, pluginTools = [], hubMethodMap = new Map() } = options;
 
   function resolveStudio(id: string): StudioInstance | undefined {
     if (id.startsWith("place:"))
@@ -480,6 +491,7 @@ function createRouteContext(
     app,
     studioManager,
     pluginTools,
+    hubMethodMap,
     subscriptionManager,
     pendingResults,
     toolWebPaths,
@@ -583,9 +595,13 @@ export function createApp(options: AppOptions): {
 }
 
 export function createHttpServer(port: number = 8080) {
+  const manifests = discoverPluginManifestsMultiLevel({ cwd: process.cwd() });
+  const pluginTools = manifests.flatMap((m) => m.tools ?? []);
+
   const { app, state } = createApp({
     studioManager: defaultStudioManager,
-    pluginTools: discoverPluginToolsMultiLevel({ cwd: process.cwd() }),
+    pluginTools,
+    hubMethodMap: buildHubMethodMap(manifests),
     staticDir: path.join(__dirname, "../../public"),
     pluginsDir: getPluginsDir(),
   });

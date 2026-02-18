@@ -3,7 +3,9 @@ import request from "supertest";
 import { createApp, type AppState } from "./httpServer.js";
 import { StudioManager } from "../hub/StudioManager.js";
 import { SubscriptionManager } from "../hub/subscriptionManager.js";
+import { buildHubMethodMap } from "../hub/hubMethods.js";
 import type { StudioInfo } from "../types.js";
+import type { PluginManifest } from "../hub/pluginTypes.js";
 import type express from "express";
 
 // Mock hubMethods: isHubMethod 使用真实实现, executeHubMethod 可被 mock
@@ -15,6 +17,28 @@ vi.mock("../hub/hubMethods.js", async (importOriginal) => {
     executeHubMethod: mockExecuteHubMethod,
   };
 });
+
+// game-control manifest for hub method tests
+const gameControlManifest: PluginManifest = {
+  name: "game-control",
+  version: "1.0.0",
+  description: "Game control",
+  hubSide: true,
+  tools: [
+    {
+      name: "startGame",
+      description: "Start game",
+      context: "edit",
+      inputSchema: { type: "object" },
+    },
+    {
+      name: "stopGame",
+      description: "Stop game",
+      context: "play",
+      inputSchema: { type: "object" },
+    },
+  ],
+};
 
 // 用于测试的 studioInfo 工厂
 function makeStudioInfo(overrides?: Partial<StudioInfo>): StudioInfo {
@@ -34,7 +58,11 @@ describe("httpServer", () => {
 
   beforeEach(() => {
     studioManager = new StudioManager();
-    const result = createApp({ studioManager, pluginTools: [] });
+    const result = createApp({
+      studioManager,
+      pluginTools: [],
+      hubMethodMap: buildHubMethodMap([gameControlManifest]),
+    });
     app = result.app;
     state = result.state;
   });

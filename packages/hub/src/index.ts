@@ -172,8 +172,8 @@ Studio Hub v${VERSION}
   studio-hub list                           # 列出所有 Studio
   studio-hub info place:123456              # 查看 Studio 详情
   studio-hub logs local:MyGame -n 50        # 查看最近 50 条日志
-  studio-hub exec place:123 -c "return 1+1" # 直接执行代码
-  studio-hub exec place:123 script.lua      # 执行 Lua 文件
+  studio-hub exec execute '{"code":"return 1+1"}'  # 执行 Lua 代码
+  studio-hub exec getStudioInfo                    # 获取 Studio 信息
   studio-hub update                         # 更新到最新版本
 
 使用 "studio-hub <command> -h" 查看命令详细帮助

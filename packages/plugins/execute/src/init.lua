@@ -18,6 +18,7 @@ return function(runtime)
 			required = { "code" },
 		},
 		context = "both",
+		target = { "server", "client" },
 	}, function(params, context)
 		local HttpService = game:GetService("HttpService")
 		local LogService = game:GetService("LogService")
@@ -41,7 +42,6 @@ return function(runtime)
 			success = false,
 			result = nil,
 			logs = { server = {} },
-			errors = {},
 		}
 
 		if gameStateCtx == "edit" then
@@ -84,7 +84,7 @@ return function(runtime)
 					end
 				end
 			else
-				result.errors.server = tostring(execResult)
+				result.error = tostring(execResult)
 			end
 		else
 			-- play mode: script injection via StudioTestService-like approach
@@ -101,7 +101,7 @@ return function(runtime)
 			if effectiveTarget == "client" then
 				-- Client-side injection
 				if not StarterPlayerScripts or not clientTemplate then
-					result.errors.server = "Client template or StarterPlayerScripts not found"
+					result.error = "Client template or StarterPlayerScripts not found"
 					return result
 				end
 
@@ -125,14 +125,13 @@ return function(runtime)
 			else
 				-- Server-side injection
 				if not serverTemplate then
-					result.errors.server = "Server template not found"
+					result.error = "Server template not found"
 					return result
 				end
 
 				local serverScriptSource = serverTemplate.Source
 					:gsub("{{CODE}}", codeForGsub)
 					:gsub("{{DEBUG}}", tostring(debugMode))
-					:gsub("{{MODE}}", "run")
 					:gsub("{{TIMEOUT}}", "30")
 
 				-- Cleanup existing

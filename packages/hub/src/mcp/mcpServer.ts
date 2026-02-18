@@ -10,6 +10,13 @@ import { selectStudio, callStudioMethod } from "./studioSelector.js";
 import { loadHubConfig, checkDependencies } from "../hub/hubConfig.js";
 import { getPluginsDir } from "../hub/hubPaths.js";
 import { ensureHubRunning } from "../utils/ensureHubRunning.js";
+import path from "path";
+import fs from "fs";
+import { fileURLToPath } from "url";
+import {
+  resolveFileParams,
+  findToolDescriptor,
+} from "../utils/fileResolver.js";
 
 /**
  * 将 plugin.json 的 tool 描述符转换为 MCP Tool 格式
@@ -86,8 +93,20 @@ export async function startMcpServer(
       cwd: process.cwd(),
     });
 
+  // 从 package.json 读取版本号
+  const __mcpDirname = path.dirname(fileURLToPath(import.meta.url));
+  const mcpPackageJsonPath = path.join(
+    __mcpDirname,
+    "..",
+    "..",
+    "package.json",
+  );
+  const mcpPackageJson = JSON.parse(
+    fs.readFileSync(mcpPackageJsonPath, "utf-8"),
+  );
+
   const server = new Server(
-    { name: "studio-hub", version: "1.0.0" },
+    { name: "studio-hub", version: mcpPackageJson.version },
     { capabilities: { tools: {} } },
   );
 
@@ -113,6 +132,25 @@ export async function startMcpServer(
       unknown
     >;
 
+    // x-file 参数解析：替换 file:// URI 为文件内容
+    let resolvedParams = toolParams as Record<string, unknown>;
+    const toolDef = findToolDescriptor(pluginTools, name);
+    if (toolDef) {
+      try {
+        resolvedParams = resolveFileParams(resolvedParams, toolDef);
+      } catch (e) {
+        return {
+          content: [
+            {
+              type: "text" as const,
+              text: `文件参数解析失败: ${(e as Error).message}`,
+            },
+          ],
+          isError: true,
+        };
+      }
+    }
+
     try {
       const studioId = await selectStudio(
         typeof _studioId === "string" ? _studioId : undefined,
@@ -121,7 +159,7 @@ export async function startMcpServer(
       const result = await callStudioMethod(
         studioId,
         name,
-        toolParams as Record<string, unknown>,
+        resolvedParams,
         30,
         typeof _target === "string" ? _target : undefined,
       );

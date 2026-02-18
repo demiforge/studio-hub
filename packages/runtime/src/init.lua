@@ -9,7 +9,7 @@ local RunService = game:GetService("RunService")
 
 local Runtime = {}
 Runtime._handlers = {} :: { [string]: (params: { [string]: any }, context: { target: string?, gameState: string? }?) -> any }
-Runtime._methods = {} :: { [string]: { name: string, description: string, inputSchema: any, context: string? } }
+Runtime._methods = {} :: { [string]: { name: string, description: string, inputSchema: any, context: string?, target: { string }? } }
 Runtime._notifications = {} :: { [string]: { setup: (any) -> any, cleanup: (any?) -> () } }
 Runtime._notifySink = nil :: ((event: string, data: any) -> ())?
 Runtime._pluginsLoaded = false
@@ -17,11 +17,16 @@ Runtime.debugMode = false
 
 -- === Public API ===
 
-function Runtime:registerHandler(descriptor: { name: string, description: string, inputSchema: any, context: string? }, handler: (params: { [string]: any }, context: { target: string?, gameState: string? }?) -> any)
+function Runtime:registerHandler(descriptor: { name: string, description: string, inputSchema: any, context: string?, target: { string }? }, handler: (params: { [string]: any }, context: { target: string?, gameState: string? }?) -> any)
 	assert(type(descriptor) == "table", "[HubRuntime] registerHandler: descriptor must be a table")
 	assert(type(descriptor.name) == "string" and #descriptor.name > 0, "[HubRuntime] registerHandler: descriptor.name is required")
 	assert(type(descriptor.description) == "string", "[HubRuntime] registerHandler: descriptor.description is required")
 	assert(type(handler) == "function", "[HubRuntime] registerHandler: handler must be a function")
+
+	local validContexts = { edit = true, play = true, both = true }
+	if descriptor.context and not validContexts[descriptor.context] then
+		error("[HubRuntime] registerHandler: invalid context '" .. tostring(descriptor.context) .. "', must be edit/play/both")
+	end
 
 	local name = descriptor.name
 	self._handlers[name] = handler
@@ -30,10 +35,11 @@ function Runtime:registerHandler(descriptor: { name: string, description: string
 		description = descriptor.description,
 		inputSchema = descriptor.inputSchema or { type = "object", properties = {} },
 		context = descriptor.context or "both",
+		target = descriptor.target,
 	}
 end
 
-function Runtime:getAvailableMethods(): { { name: string, description: string, inputSchema: any, context: string? } }
+function Runtime:getAvailableMethods(): { { name: string, description: string, inputSchema: any, context: string?, target: { string }? } }
 	local methods = {}
 	for _, method in self._methods do
 		table.insert(methods, method)
@@ -251,7 +257,7 @@ function Runtime:loadPlugins()
 	-- 1. Load builtin plugins (builtins/) — topo sorted
 	self:_loadModuleFolder(script:FindFirstChild("builtins"))
 
-	-- 2. Load user plugins (~/.roblox-studio-hub/plugins/) — topo sorted
+	-- 2. Load user plugins (plugins/) — topo sorted
 	self:_loadModuleFolder(script:FindFirstChild("plugins"))
 end
 

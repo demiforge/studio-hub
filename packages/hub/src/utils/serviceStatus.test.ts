@@ -29,7 +29,10 @@ const mockExec = exec as unknown as ReturnType<typeof vi.fn>;
 const mockExistsSync = existsSync as unknown as ReturnType<typeof vi.fn>;
 
 function makeExecCallback(stdout: string, err?: Error) {
-  return (_cmd: string, cb: (err: Error | null, result: { stdout: string }) => void) => {
+  return (
+    _cmd: string,
+    cb: (err: Error | null, result: { stdout: string }) => void,
+  ) => {
     if (err) {
       cb(err, { stdout: "" });
     } else {
@@ -69,7 +72,7 @@ describe("serviceStatus", () => {
 
     it("win32: 查询服务成功时返回 true", async () => {
       Object.defineProperty(process, "platform", { value: "win32" });
-      mockExec.mockImplementation(makeExecCallback("robloxstudiohub.exe STATE"));
+      mockExec.mockImplementation(makeExecCallback("StudioHub STATE"));
 
       const result = await isInstalledAsService();
       expect(result).toBe(true);
@@ -77,7 +80,9 @@ describe("serviceStatus", () => {
 
     it("linux: systemctl 有输出时返回 true", async () => {
       Object.defineProperty(process, "platform", { value: "linux" });
-      mockExec.mockImplementation(makeExecCallback("robloxstudiohub.exe enabled"));
+      mockExec.mockImplementation(
+        makeExecCallback("com.demiforge.studio-hub enabled"),
+      );
 
       const result = await isInstalledAsService();
       expect(result).toBe(true);
@@ -95,7 +100,9 @@ describe("serviceStatus", () => {
   describe("isWindowsServiceRunning", () => {
     it("darwin: launchctl 有输出时返回 true", async () => {
       Object.defineProperty(process, "platform", { value: "darwin" });
-      mockExec.mockImplementation(makeExecCallback("123 0 robloxstudiohub.exe"));
+      mockExec.mockImplementation(
+        makeExecCallback("123 0 com.demiforge.studio-hub"),
+      );
 
       const result = await isWindowsServiceRunning();
       expect(result).toBe(true);
@@ -190,11 +197,9 @@ describe("serviceStatus", () => {
         end: vi.fn(),
         destroy: vi.fn(),
       };
-      const requestSpy = vi
-        .spyOn(http, "request")
-        .mockImplementation(() => {
-          return mockReq as unknown as http.ClientRequest;
-        });
+      const requestSpy = vi.spyOn(http, "request").mockImplementation(() => {
+        return mockReq as unknown as http.ClientRequest;
+      });
 
       const result = await isServiceRunning();
       expect(result).toBe(false);
@@ -210,11 +215,9 @@ describe("serviceStatus", () => {
         end: vi.fn(),
         destroy: vi.fn(),
       };
-      const requestSpy = vi
-        .spyOn(http, "request")
-        .mockImplementation(() => {
-          return mockReq as unknown as http.ClientRequest;
-        });
+      const requestSpy = vi.spyOn(http, "request").mockImplementation(() => {
+        return mockReq as unknown as http.ClientRequest;
+      });
 
       const result = await isServiceRunning();
       expect(result).toBe(false);

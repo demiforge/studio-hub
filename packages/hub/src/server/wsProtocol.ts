@@ -35,12 +35,17 @@ export interface PongMessage {
   type: "pong";
 }
 
+export interface UpstreamPingMessage {
+  type: "ping";
+}
+
 export type UpstreamMessage =
   | HelloMessage
   | ResultMessage
   | StateMessage
   | NotifyMessage
-  | PongMessage;
+  | PongMessage
+  | UpstreamPingMessage;
 
 // ==================== 下行消息（Hub → Studio）====================
 
@@ -86,6 +91,7 @@ const VALID_UPSTREAM_TYPES = new Set([
   "state",
   "notify",
   "pong",
+  "ping",
 ]);
 
 /** 解析上行消息（Studio → Hub） */

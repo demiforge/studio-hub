@@ -141,13 +141,24 @@ export async function runCommand(options: RunOptions): Promise<void> {
       },
     );
 
-    const result = await response.json();
+    const result = (await response.json()) as {
+      success: boolean;
+      result?: unknown;
+      error?: string;
+    };
 
-    // 8. 输出结果（stdout，便于管道）
-    console.log(JSON.stringify(result, null, 2));
-
-    // 9. 退出
-    process.exit(0);
+    // 8. 输出结果：成功→stdout，失败→stderr + 非零退出码
+    if (result.success) {
+      const output =
+        typeof result.result === "string"
+          ? result.result
+          : JSON.stringify(result.result, null, 2);
+      console.log(output);
+      process.exit(0);
+    } else {
+      console.error(`❌ ${result.error ?? "调用失败"}`);
+      process.exit(1);
+    }
   } catch (err) {
     console.error("❌ 执行失败:", (err as Error).message);
     process.exit(1);

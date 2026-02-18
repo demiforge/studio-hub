@@ -53,16 +53,18 @@ function scanPluginsDirToManifestMap(
 }
 
 /**
- * 从 startDir 向上查找 .studio-hub/plugins/ 目录
- * 类似 .git 的查找机制，遇到文件系统根目录停止
+ * 从 startDir 向上查找 .studio-hub/ 目录（类似 .git 的查找机制）
+ * 找到 .studio-hub/ 即停止，返回其中的 plugins/ 子目录路径（不存在则返回 null）
  */
 export function findProjectPluginsDir(startDir: string): string | null {
   let current = path.resolve(startDir);
 
   while (true) {
-    const candidate = path.join(current, ".studio-hub", "plugins");
-    if (fs.existsSync(candidate)) {
-      return candidate;
+    const studioHubDir = path.join(current, ".studio-hub");
+    if (fs.existsSync(studioHubDir)) {
+      // 找到 .studio-hub/ 即停止，不再继续向上
+      const pluginsDir = path.join(studioHubDir, "plugins");
+      return fs.existsSync(pluginsDir) ? pluginsDir : null;
     }
 
     const parent = path.dirname(current);
@@ -128,7 +130,7 @@ export function discoverPluginToolsMultiLevel(
 
 /**
  * 发现所有已安装插件并收集 tool 描述符（单级，向后兼容）
- * 用于 MCP 静态发现和 x-file 参数解析
+ * @deprecated 请使用 discoverPluginToolsMultiLevel() 替代
  */
 export function discoverPluginTools(): ReadonlyArray<PluginTool> {
   const manifestMap = new Map<string, PluginManifest>();

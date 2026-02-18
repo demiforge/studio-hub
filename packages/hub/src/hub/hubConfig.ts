@@ -42,7 +42,10 @@ export function loadHubConfig(startDir: string): HubConfig | null {
           },
           projectRoot: current,
         };
-      } catch {
+      } catch (err) {
+        console.warn(
+          `[HubConfig] 无法解析 hub.json: ${hubJsonPath} — ${(err as Error).message}`,
+        );
         return null;
       }
     }

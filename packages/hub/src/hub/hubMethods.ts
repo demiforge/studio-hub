@@ -1,6 +1,7 @@
 import { execFile } from "child_process";
 import { promisify } from "util";
 import type { StudioInstance } from "../types.js";
+import type { PluginManifest } from "./pluginTypes.js";
 
 const execFileAsync = promisify(execFile);
 
@@ -14,15 +15,52 @@ export interface HubMethodResult {
 }
 
 /**
- * Hub-side 方法定义：不转发到 Studio，由 Hub 直接处理
+ * Hub-side 方法信息（从 plugin.json hubSide: true 动态发现）
  */
-const HUB_METHODS = new Set(["startGame", "stopGame"]);
+export interface HubMethodInfo {
+  readonly context: "edit" | "play" | "both";
+  readonly pluginName: string;
+}
+
+/**
+ * 从已发现的插件 manifests 中构建 Hub 侧方法集合
+ * 只收集 hubSide: true 的插件中声明的 tools
+ */
+export function buildHubMethodMap(
+  manifests: ReadonlyArray<PluginManifest>,
+): ReadonlyMap<string, HubMethodInfo> {
+  const map = new Map<string, HubMethodInfo>();
+  for (const manifest of manifests) {
+    if (manifest.hubSide && manifest.tools) {
+      for (const tool of manifest.tools) {
+        map.set(tool.name, {
+          context: tool.context ?? "both",
+          pluginName: manifest.name,
+        });
+      }
+    }
+  }
+  return map;
+}
 
 /**
  * 检查方法是否为 Hub-side 方法
  */
-export function isHubMethod(methodName: string): boolean {
-  return HUB_METHODS.has(methodName);
+export function isHubMethod(
+  methodName: string,
+  hubMethodMap: ReadonlyMap<string, HubMethodInfo>,
+): boolean {
+  return hubMethodMap.has(methodName);
+}
+
+/**
+ * 获取 Hub-side 方法的 context
+ */
+export function getHubMethodContext(
+  methodName: string,
+  hubMethodMap: ReadonlyMap<string, HubMethodInfo>,
+): "edit" | "play" | "both" {
+  return hubMethodMap.get(methodName)?.context ?? "both";
 }
 
 /**
@@ -31,7 +69,7 @@ export function isHubMethod(methodName: string): boolean {
  */
 export async function executeHubMethod(
   methodName: string,
-  _params: Record<string, unknown>,
+  params: Record<string, unknown>,
   studio: StudioInstance,
 ): Promise<HubMethodResult> {
   if (!studio.localPath) {
@@ -42,8 +80,17 @@ export async function executeHubMethod(
   }
 
   switch (methodName) {
-    case "startGame":
+    case "startGame": {
+      const mode = typeof params.mode === "string" ? params.mode : "play";
+      if (mode === "run") {
+        return {
+          success: false,
+          error:
+            'run mode (F8, server only) is not yet supported. Use mode "play" (F5) instead.',
+        };
+      }
       return rspoGameControl(studio.localPath, "start");
+    }
     case "stopGame":
       return rspoGameControl(studio.localPath, "stop");
     default:

@@ -448,12 +448,6 @@ function collectFormValues() {
     }
   }
 
-  // Target
-  const targetEl = document.getElementById("targetSelect");
-  if (targetEl) {
-    params.target = targetEl.value;
-  }
-
   return params;
 }
 
@@ -468,6 +462,18 @@ async function executeSelectedTool() {
   showResult("Executing...", false);
 
   try {
+    const targetEl = document.getElementById("targetSelect");
+    const target = targetEl ? targetEl.value : undefined;
+
+    const requestBody = {
+      method: selectedToolName,
+      params: params,
+      timeout: 30,
+    };
+    if (target) {
+      requestBody.target = target;
+    }
+
     const res = await fetch(
       API_BASE +
         "/api/studios/" +
@@ -476,11 +482,7 @@ async function executeSelectedTool() {
       {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          method: selectedToolName,
-          params: params,
-          timeout: 30,
-        }),
+        body: JSON.stringify(requestBody),
       },
     );
 

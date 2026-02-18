@@ -85,7 +85,10 @@ describe("mcpServer", () => {
       await startMcpServer();
 
       expect(Server).toHaveBeenCalledWith(
-        { name: "studio-hub", version: "1.0.0" },
+        {
+          name: "studio-hub",
+          version: expect.stringMatching(/^\d+\.\d+\.\d+/),
+        },
         { capabilities: { tools: {} } },
       );
     });
