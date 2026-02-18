@@ -66,7 +66,32 @@ aftman add rojo-rbx/rojo
 aftman add lune-org/lune
 ```
 
-### 第一步：安装 Hub
+### 方式 A：Claude Code 用户（推荐）
+
+一条命令完成所有安装：
+
+```bash
+claude plugin add @demiforge/studio-hub
+```
+
+这会自动完成：
+- 安装 `studio-hub` CLI
+- 注册 MCP Server（Studio 的工具自动暴露给 Claude）
+- 加载 slash commands（`/hub-open`、`/studio-exec` 等）
+- 加载 skills（插件开发指南、故障排查等）
+
+安装后在 Claude Code 中即可使用：
+
+```
+> /hub-open MyGame.rbxl
+> /studio-exec execute '{"code":"return 1+1"}'
+```
+
+Claude 也可以直接通过 MCP 调用 Studio 工具，无需手动输入命令。
+
+### 方式 B：独立安装（不使用 Claude Code）
+
+#### 第一步：安装 Hub
 
 ```bash
 npm install -g @demiforge/studio-hub
@@ -78,7 +103,33 @@ npm install -g @demiforge/studio-hub
 studio-hub --help
 ```
 
-### 第二步：安装 Studio Plugin
+#### 手动配置 MCP（可选）
+
+如果你使用其他 MCP 客户端（不通过 Claude Code plugin），手动注册 MCP Server：
+
+```bash
+# Claude Code
+claude mcp add studio-hub -- studio-hub mcp
+
+# 或在 .mcp.json 中配置
+```
+
+`.mcp.json` 配置示例：
+
+```json
+{
+  "mcpServers": {
+    "studio-hub": {
+      "command": "studio-hub",
+      "args": ["mcp"]
+    }
+  }
+}
+```
+
+MCP Server 通过 stdio 传输协议运行，将 Hub 插件的 tools 暴露给任何 MCP 客户端。
+
+#### 第二步：安装 Studio Plugin
 
 Studio Plugin 是运行在 Roblox Studio 内部的 UI 插件，负责与 Hub 建立 WebSocket 连接。
 
@@ -93,7 +144,7 @@ studio-hub install-plugin
 
 安装后重启 Roblox Studio，你会在顶栏看到 **"Hub"** 按钮。
 
-### 第三步：安装内置插件
+#### 第三步：安装内置插件
 
 Hub 的能力由插件提供。内置插件包含两个核心功能：执行 Lua 代码和获取 Studio 信息。
 
