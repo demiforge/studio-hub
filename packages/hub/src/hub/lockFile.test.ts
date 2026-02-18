@@ -7,7 +7,6 @@ import {
   writeLockFile,
   addPluginEntry,
   removePluginEntry,
-  computeDirectoryHash,
 } from "./lockFile.js";
 import type { PluginsLock, PluginLockEntry } from "./pluginTypes.js";
 
@@ -27,7 +26,6 @@ function makeLockEntry(overrides?: Partial<PluginLockEntry>): PluginLockEntry {
     source: "test/plugin",
     marketplace: null,
     installedAt: "2026-02-16T00:00:00Z",
-    hash: "sha256:abc123",
     ...overrides,
   };
 }
@@ -117,7 +115,7 @@ describe("lockFile", () => {
     it("覆盖已有条目", () => {
       const lock: PluginsLock = {
         plugins: {
-          "existing": makeLockEntry({ version: "1.0.0" }),
+          existing: makeLockEntry({ version: "1.0.0" }),
         },
       };
       const updatedEntry = makeLockEntry({ version: "2.0.0" });
@@ -139,7 +137,9 @@ describe("lockFile", () => {
 
       // 原始 lock 不应被修改
       expect(lock.plugins).toBe(originalPluginsRef);
-      expect(lock.plugins["new-plugin" as keyof typeof lock.plugins]).toBeUndefined();
+      expect(
+        lock.plugins["new-plugin" as keyof typeof lock.plugins],
+      ).toBeUndefined();
       expect(Object.keys(lock.plugins)).toEqual(["keep-me"]);
     });
   });
@@ -155,7 +155,9 @@ describe("lockFile", () => {
 
       const result = removePluginEntry(lock, "remove-me");
 
-      expect(result.plugins["remove-me" as keyof typeof result.plugins]).toBeUndefined();
+      expect(
+        result.plugins["remove-me" as keyof typeof result.plugins],
+      ).toBeUndefined();
       expect(result.plugins["keep-me"].version).toBe("2.0.0");
       expect(result).not.toBe(lock);
     });
@@ -163,7 +165,7 @@ describe("lockFile", () => {
     it("名称不存在时安全返回", () => {
       const lock: PluginsLock = {
         plugins: {
-          "existing": makeLockEntry(),
+          existing: makeLockEntry(),
         },
       };
 
@@ -187,58 +189,6 @@ describe("lockFile", () => {
       expect(lock.plugins).toBe(originalPluginsRef);
       expect(lock.plugins["remove-me"]).toBeDefined();
       expect(Object.keys(lock.plugins)).toEqual(["remove-me", "keep-me"]);
-    });
-  });
-
-  describe("computeDirectoryHash", () => {
-    it("相同内容返回稳定 hash", () => {
-      const dir = path.join(tmpDir, "stable-hash");
-      fs.mkdirSync(dir);
-      fs.writeFileSync(path.join(dir, "a.txt"), "hello");
-      fs.writeFileSync(path.join(dir, "b.txt"), "world");
-
-      const hash1 = computeDirectoryHash(dir);
-      const hash2 = computeDirectoryHash(dir);
-
-      expect(hash1).toBe(hash2);
-      expect(hash1).toMatch(/^sha256:[0-9a-f]{64}$/);
-    });
-
-    it("文件内容变化后 hash 改变", () => {
-      const dir = path.join(tmpDir, "changing-hash");
-      fs.mkdirSync(dir);
-      fs.writeFileSync(path.join(dir, "file.txt"), "original");
-
-      const hash1 = computeDirectoryHash(dir);
-
-      fs.writeFileSync(path.join(dir, "file.txt"), "modified");
-
-      const hash2 = computeDirectoryHash(dir);
-
-      expect(hash1).not.toBe(hash2);
-    });
-
-    it("目录不存在时返回空目录的 hash", () => {
-      const nonexistent = path.join(tmpDir, "does-not-exist");
-      const hash = computeDirectoryHash(nonexistent);
-
-      expect(hash).toMatch(/^sha256:[0-9a-f]{64}$/);
-    });
-
-    it("包含子目录时递归计算", () => {
-      const dir = path.join(tmpDir, "recursive-hash");
-      fs.mkdirSync(path.join(dir, "sub"), { recursive: true });
-      fs.writeFileSync(path.join(dir, "top.txt"), "top");
-      fs.writeFileSync(path.join(dir, "sub", "nested.txt"), "nested");
-
-      const hashWithSub = computeDirectoryHash(dir);
-
-      // 修改子目录文件应导致 hash 变化
-      fs.writeFileSync(path.join(dir, "sub", "nested.txt"), "changed");
-
-      const hashAfterChange = computeDirectoryHash(dir);
-
-      expect(hashWithSub).not.toBe(hashAfterChange);
     });
   });
 });

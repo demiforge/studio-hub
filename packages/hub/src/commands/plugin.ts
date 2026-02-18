@@ -6,7 +6,6 @@ import {
   writeLockFile,
   addPluginEntry,
   removePluginEntry,
-  computeDirectoryHash,
 } from "../hub/lockFile.js";
 import { searchInMarketplaces, searchAllMarketplaces } from "./marketplace.js";
 import type { PluginManifest, PluginLockEntry } from "../hub/pluginTypes.js";
@@ -47,26 +46,30 @@ function copyDirSync(src: string, dest: string): void {
   }
 }
 
+/** 验证 owner/repo 格式（防止注入） */
+const OWNER_REPO_RE = /^[\w.-]+\/[\w.-]+$/;
+
 /**
  * 从 GitHub clone 插件仓库到临时目录
  */
 async function clonePluginRepo(source: string): Promise<string> {
-  const { execSync } = await import("child_process");
-  const tmpDir = path.join(
-    fs.mkdtempSync(path.join(require("os").tmpdir(), "hub-plugin-")),
-  );
+  const os = await import("os");
+  const { execFileSync } = await import("child_process");
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "hub-plugin-"));
 
   // 判断 source 格式
   let repoUrl: string;
   if (source.startsWith("https://") || source.startsWith("git://")) {
     repoUrl = source;
-  } else if (source.includes("/")) {
+  } else if (OWNER_REPO_RE.test(source)) {
     repoUrl = `https://github.com/${source}.git`;
   } else {
     throw new Error(`无效的插件源: ${source}`);
   }
 
-  execSync(`git clone --depth 1 ${repoUrl} ${tmpDir}`, { stdio: "pipe" });
+  execFileSync("git", ["clone", "--depth", "1", repoUrl, tmpDir], {
+    stdio: "pipe",
+  });
   return tmpDir;
 }
 
@@ -158,14 +161,12 @@ export async function pluginInstall(nameOrRepo: string): Promise<void> {
     }
     copyDirSync(sourcePath, destDir);
 
-    // 计算 hash 并更新 lock
-    const hash = computeDirectoryHash(destDir);
+    // 更新 lock
     const entry: PluginLockEntry = {
       version: manifest.version,
       source,
       marketplace,
       installedAt: new Date().toISOString(),
-      hash,
     };
 
     const newLock = addPluginEntry(lock, manifest.name, entry);

@@ -3,10 +3,12 @@
   "version": "1.0.0",
   "description": "Start and stop the game in Roblox Studio. Hub-side operations using physical automation.",
   "author": "demiforge",
+  "hubSide": true,
   "tools": [
     {
       "name": "startGame",
       "description": "Start the game (like F5). Studio enters play state.",
+      "context": "edit",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -21,6 +23,7 @@
     {
       "name": "stopGame",
       "description": "Stop the game (like Shift+F5). Studio returns to edit state.",
+      "context": "play",
       "inputSchema": {
         "type": "object",
         "properties": {}

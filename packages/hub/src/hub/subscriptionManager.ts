@@ -12,10 +12,7 @@ export type NotificationCallback = (
   data: unknown,
 ) => void;
 
-export type StudioSubscribeAction = (
-  studioId: string,
-  event: string,
-) => void;
+export type StudioSubscribeAction = (studioId: string, event: string) => void;
 
 interface SubscriptionEntry {
   readonly subscriberId: string;
@@ -31,8 +28,10 @@ export interface SubscriptionManagerOptions {
 
 export class SubscriptionManager {
   // studioId → event → subscribers[]
-  private readonly subscriptions: Map<string, Map<string, SubscriptionEntry[]>> =
-    new Map();
+  private readonly subscriptions: Map<
+    string,
+    Map<string, SubscriptionEntry[]>
+  > = new Map();
   private readonly onStudioSubscribe: StudioSubscribeAction | undefined;
   private readonly onStudioUnsubscribe: StudioSubscribeAction | undefined;
 
@@ -83,23 +82,22 @@ export class SubscriptionManager {
    * 取消订阅
    * @returns true 如果是该事件的最后一个订阅者（触发了 Studio unsubscribe）
    */
-  unsubscribe(
-    studioId: string,
-    event: string,
-    subscriberId: string,
-  ): boolean {
+  unsubscribe(studioId: string, event: string, subscriberId: string): boolean {
     const studioSubs = this.subscriptions.get(studioId);
     if (!studioSubs) return false;
 
     const eventSubs = studioSubs.get(event);
     if (!eventSubs) return false;
 
-    const idx = eventSubs.findIndex((s) => s.subscriberId === subscriberId);
-    if (idx === -1) return false;
+    const hasSubscriber = eventSubs.some(
+      (s) => s.subscriberId === subscriberId,
+    );
+    if (!hasSubscriber) return false;
 
-    eventSubs.splice(idx, 1);
+    const filtered = eventSubs.filter((s) => s.subscriberId !== subscriberId);
+    studioSubs.set(event, filtered);
 
-    const isLast = eventSubs.length === 0;
+    const isLast = filtered.length === 0;
 
     if (isLast) {
       studioSubs.delete(event);
@@ -127,8 +125,11 @@ export class SubscriptionManager {
     for (const sub of eventSubs) {
       try {
         sub.callback(studioId, event, data);
-      } catch {
-        // 忽略回调错误
+      } catch (err) {
+        console.warn(
+          `[SubscriptionManager] Callback error for ${event}:`,
+          (err as Error).message,
+        );
       }
     }
 
@@ -148,16 +149,17 @@ export class SubscriptionManager {
   removeSubscriber(subscriberId: string): void {
     for (const [studioId, studioSubs] of this.subscriptions) {
       for (const [event, eventSubs] of studioSubs) {
-        const idx = eventSubs.findIndex(
-          (s) => s.subscriberId === subscriberId,
+        const filtered = eventSubs.filter(
+          (s) => s.subscriberId !== subscriberId,
         );
-        if (idx !== -1) {
-          eventSubs.splice(idx, 1);
-          if (eventSubs.length === 0) {
+        if (filtered.length < eventSubs.length) {
+          if (filtered.length === 0) {
             studioSubs.delete(event);
             if (this.onStudioUnsubscribe) {
               this.onStudioUnsubscribe(studioId, event);
             }
+          } else {
+            studioSubs.set(event, filtered);
           }
         }
       }

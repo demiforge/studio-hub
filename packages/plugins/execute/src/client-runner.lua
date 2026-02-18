@@ -5,6 +5,7 @@
 	占位符:
 	  {{CODE}} - 用户代码
 	  {{DEBUG}} - 调试模式 (true/false)
+	  {{TIMEOUT}} - 超时时间(秒)
 	
 	执行完成后通过 RemoteEvent 通知服务端
 ]]
@@ -14,6 +15,7 @@ local HttpService = game:GetService("HttpService")
 local ScriptContext = game:GetService("ScriptContext")
 
 local DEBUG = {{DEBUG}}
+local TIMEOUT = {{TIMEOUT}}
 
 local function debugPrint(...)
 	if DEBUG then
@@ -24,7 +26,7 @@ end
 debugPrint("Client script started!")
 
 -- 等待服务端创建的 RemoteEvent
-local clientResultEvent = ReplicatedStorage:WaitForChild("StudioHubClientResult", 10)
+local clientResultEvent = ReplicatedStorage:WaitForChild("StudioHubClientResult", TIMEOUT)
 
 -- 结果数据
 local clientError = nil
@@ -58,7 +60,7 @@ task.spawn(function()
 end)
 
 -- 等待代码执行完成（成功或出错）
-local codeTimeout = 30
+local codeTimeout = TIMEOUT
 local startCodeTime = tick()
 while not codeFinished and (tick() - startCodeTime) < codeTimeout do
 	task.wait(0.1)

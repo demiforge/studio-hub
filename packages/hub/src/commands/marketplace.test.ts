@@ -20,9 +20,9 @@ import {
 } from "./marketplace.js";
 
 // Mock child_process
-const mockExecSync = vi.fn();
+const mockExecFileSync = vi.fn();
 vi.mock("child_process", () => ({
-  execSync: mockExecSync,
+  execFileSync: mockExecFileSync,
 }));
 
 // Mock process.exit
@@ -90,7 +90,7 @@ describe("marketplace CLI commands", () => {
       expect(mockConsoleLog).toHaveBeenCalledWith(
         `⚠️  Marketplace 已存在: ${ownerRepo}`,
       );
-      expect(mockExecSync).not.toHaveBeenCalled();
+      expect(mockExecFileSync).not.toHaveBeenCalled();
     });
 
     it("应当成功添加新的 marketplace", async () => {
@@ -104,8 +104,8 @@ describe("marketplace CLI commands", () => {
       );
 
       // Mock git clone 操作
-      mockExecSync.mockImplementation((cmd: string, opts?: any) => {
-        if (typeof cmd === "string" && cmd.includes("git clone")) {
+      mockExecFileSync.mockImplementation((cmd: string, args?: string[]) => {
+        if (cmd === "git" && args && args.includes("clone")) {
           // 创建缓存目录和 .git 标记
           fs.mkdirSync(path.join(cacheDir, ".git"), { recursive: true });
           fs.mkdirSync(path.join(cacheDir, ".studio-hub-plugin"), {
@@ -136,8 +136,9 @@ describe("marketplace CLI commands", () => {
       await marketplaceAdd(ownerRepo);
 
       // 验证 git clone 被调用
-      expect(mockExecSync).toHaveBeenCalledWith(
-        expect.stringContaining("git clone --depth 1"),
+      expect(mockExecFileSync).toHaveBeenCalledWith(
+        "git",
+        expect.arrayContaining(["clone", "--depth", "1"]),
         expect.objectContaining({ stdio: "pipe" }),
       );
 
@@ -174,8 +175,8 @@ describe("marketplace CLI commands", () => {
       );
 
       // Mock git clone，但不创建 marketplace.json
-      mockExecSync.mockImplementation((cmd: string) => {
-        if (typeof cmd === "string" && cmd.includes("git clone")) {
+      mockExecFileSync.mockImplementation((cmd: string, args?: string[]) => {
+        if (cmd === "git" && args && args.includes("clone")) {
           fs.mkdirSync(path.join(cacheDir, ".git"), { recursive: true });
           // 不创建 marketplace.json
         }
@@ -195,7 +196,7 @@ describe("marketplace CLI commands", () => {
       const ownerRepo = "test/inaccessible";
 
       // Mock git clone 抛出错误
-      mockExecSync.mockImplementation(() => {
+      mockExecFileSync.mockImplementation(() => {
         throw new Error("fatal: repository not found");
       });
 
@@ -233,15 +234,16 @@ describe("marketplace CLI commands", () => {
       );
 
       // Mock git pull
-      mockExecSync.mockImplementation(() => {
+      mockExecFileSync.mockImplementation(() => {
         // git pull 成功，不做任何事
       });
 
       await marketplaceAdd(ownerRepo);
 
       // 验证 git pull 被调用
-      expect(mockExecSync).toHaveBeenCalledWith(
-        "git pull --ff-only",
+      expect(mockExecFileSync).toHaveBeenCalledWith(
+        "git",
+        ["pull", "--ff-only"],
         expect.objectContaining({
           cwd: expect.stringContaining("test--existing-cache"),
           stdio: "pipe",
@@ -277,7 +279,7 @@ describe("marketplace CLI commands", () => {
       );
 
       // Mock git pull 失败
-      mockExecSync.mockImplementation(() => {
+      mockExecFileSync.mockImplementation(() => {
         throw new Error("git pull failed");
       });
 
@@ -439,7 +441,7 @@ describe("marketplace CLI commands", () => {
         }),
       );
 
-      mockExecSync.mockImplementation(() => {
+      mockExecFileSync.mockImplementation(() => {
         // git pull 成功
       });
 
@@ -499,7 +501,7 @@ describe("marketplace CLI commands", () => {
         }),
       );
 
-      mockExecSync.mockImplementation(() => {
+      mockExecFileSync.mockImplementation(() => {
         // git pull 成功
       });
 
@@ -546,7 +548,7 @@ describe("marketplace CLI commands", () => {
         }),
       );
 
-      mockExecSync.mockImplementation(() => {
+      mockExecFileSync.mockImplementation(() => {
         // git pull 成功
       });
 
@@ -582,7 +584,7 @@ describe("marketplace CLI commands", () => {
       );
 
       let callCount = 0;
-      mockExecSync.mockImplementation(() => {
+      mockExecFileSync.mockImplementation(() => {
         callCount++;
         if (callCount === 1) {
           // 第一个 marketplace git pull 失败
@@ -635,7 +637,7 @@ describe("marketplace CLI commands", () => {
         }),
       );
 
-      mockExecSync.mockImplementation(() => {
+      mockExecFileSync.mockImplementation(() => {
         // git pull 成功
       });
 
@@ -711,7 +713,7 @@ describe("marketplace CLI commands", () => {
         }),
       );
 
-      mockExecSync.mockImplementation(() => {
+      mockExecFileSync.mockImplementation(() => {
         // git pull 成功
       });
 
@@ -754,7 +756,7 @@ describe("marketplace CLI commands", () => {
         }),
       );
 
-      mockExecSync.mockImplementation(() => {});
+      mockExecFileSync.mockImplementation(() => {});
 
       const results = await searchAllMarketplaces("execute");
 
@@ -791,7 +793,7 @@ describe("marketplace CLI commands", () => {
         }),
       );
 
-      mockExecSync.mockImplementation(() => {});
+      mockExecFileSync.mockImplementation(() => {});
 
       const results = await searchAllMarketplaces("EXECUTE");
 
@@ -825,7 +827,7 @@ describe("marketplace CLI commands", () => {
       );
 
       let callCount = 0;
-      mockExecSync.mockImplementation(() => {
+      mockExecFileSync.mockImplementation(() => {
         callCount++;
         if (callCount === 1) {
           // 第一个 marketplace git pull 失败
@@ -864,7 +866,7 @@ describe("marketplace CLI commands", () => {
         }),
       );
 
-      mockExecSync.mockImplementation(() => {});
+      mockExecFileSync.mockImplementation(() => {});
 
       const results = await searchAllMarketplaces("nonexistent");
 
@@ -916,7 +918,7 @@ describe("marketplace CLI commands", () => {
         "test--invalid-json",
       );
 
-      mockExecSync.mockImplementation(() => {
+      mockExecFileSync.mockImplementation(() => {
         fs.mkdirSync(path.join(cacheDir, ".git"), { recursive: true });
         fs.mkdirSync(path.join(cacheDir, ".studio-hub-plugin"), {
           recursive: true,
@@ -956,7 +958,7 @@ describe("marketplace CLI commands", () => {
         "test--new-dir",
       );
 
-      mockExecSync.mockImplementation(() => {
+      mockExecFileSync.mockImplementation(() => {
         // git clone 会创建缓存目录
         fs.mkdirSync(path.join(cacheDir, ".git"), { recursive: true });
         fs.mkdirSync(path.join(cacheDir, ".studio-hub-plugin"), {
@@ -1001,7 +1003,7 @@ describe("marketplace CLI commands", () => {
         }),
       );
 
-      mockExecSync.mockImplementation(() => {});
+      mockExecFileSync.mockImplementation(() => {});
 
       const result = await searchInMarketplaces("any-plugin");
       expect(result).toBeNull();
@@ -1061,7 +1063,7 @@ describe("marketplace CLI commands", () => {
         }),
       );
 
-      mockExecSync.mockImplementation(() => {});
+      mockExecFileSync.mockImplementation(() => {});
 
       // 应该找到新路径的 plugin-new
       const result = await searchInMarketplaces("plugin-new");
@@ -1104,7 +1106,7 @@ describe("marketplace CLI commands", () => {
         }),
       );
 
-      mockExecSync.mockImplementation(() => {});
+      mockExecFileSync.mockImplementation(() => {});
 
       const result = await searchInMarketplaces("legacy-plugin");
       expect(result).not.toBeNull();
@@ -1144,7 +1146,7 @@ describe("marketplace CLI commands", () => {
         }),
       );
 
-      mockExecSync.mockImplementation(() => {});
+      mockExecFileSync.mockImplementation(() => {});
 
       const result = await searchInMarketplaces("test-plugin");
       expect(result).not.toBeNull();

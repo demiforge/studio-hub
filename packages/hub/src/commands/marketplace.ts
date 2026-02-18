@@ -44,10 +44,17 @@ function marketplaceCacheName(ownerRepo: string): string {
   return ownerRepo.replace("/", "--");
 }
 
+/** 验证 owner/repo 格式（防止注入） */
+const OWNER_REPO_RE = /^[\w.-]+\/[\w.-]+$/;
+
 /**
  * Clone 或 pull marketplace 仓库到缓存
  */
 async function syncMarketplaceRepo(ownerRepo: string): Promise<string> {
+  if (!OWNER_REPO_RE.test(ownerRepo)) {
+    throw new Error(`无效的 marketplace 格式: ${ownerRepo}`);
+  }
+
   const cacheDir = getMarketplaceCacheDir();
   ensureDir(cacheDir);
 
@@ -55,18 +62,23 @@ async function syncMarketplaceRepo(ownerRepo: string): Promise<string> {
   const repoDir = path.join(cacheDir, cacheName);
   const repoUrl = `https://github.com/${ownerRepo}.git`;
 
-  const { execSync } = await import("child_process");
+  const { execFileSync } = await import("child_process");
 
   if (fs.existsSync(path.join(repoDir, ".git"))) {
     // Pull latest
     try {
-      execSync("git pull --ff-only", { cwd: repoDir, stdio: "pipe" });
+      execFileSync("git", ["pull", "--ff-only"], {
+        cwd: repoDir,
+        stdio: "pipe",
+      });
     } catch {
       console.warn(`[Marketplace] git pull 失败: ${ownerRepo}，使用缓存`);
     }
   } else {
     // Clone
-    execSync(`git clone --depth 1 ${repoUrl} ${repoDir}`, { stdio: "pipe" });
+    execFileSync("git", ["clone", "--depth", "1", repoUrl, repoDir], {
+      stdio: "pipe",
+    });
   }
 
   return repoDir;

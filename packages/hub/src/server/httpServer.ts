@@ -64,76 +64,343 @@ export interface AppState {
   addUIEvent: (type: string, data: unknown) => void;
 }
 
-/**
- * 创建 Express app（不启动监听）。
- * 可注入依赖，便于测试。
- */
-export function createApp(options: AppOptions): {
-  app: express.Express;
-  state: AppState;
-} {
-  const { studioManager, pluginTools = [], staticDir, pluginsDir } = options;
+/** 路由注册共享上下文 */
+interface RouteContext {
+  readonly app: express.Express;
+  readonly studioManager: StudioManager;
+  readonly pluginTools: ReadonlyArray<PluginToolDef>;
+  readonly subscriptionManager: SubscriptionManager;
+  readonly pendingResults: Map<string, PendingResult>;
+  readonly toolWebPaths: Readonly<Record<string, string>>;
+  resolveStudio(id: string): StudioInstance | undefined;
+  callStudio(
+    studioId: string,
+    method: string,
+    params: unknown,
+    timeout?: number,
+  ): Promise<CallResult>;
+  addUIEvent(type: string, data: unknown): void;
+}
 
-  const app = express();
-  app.use(express.json());
+interface CallResult {
+  success: boolean;
+  result?: unknown;
+  logs?: unknown;
+  runtimeLogs?: unknown;
+  errors?: unknown;
+  error?: string;
+}
 
-  if (staticDir) {
-    app.use(express.static(staticDir));
-  }
+// ==================== Route groups ====================
 
-  // Plugin Web UI 静态服务
-  // toolWebPaths: toolName → full web path (e.g. "runTests" → "/plugins/testez-runner/index.html")
-  let toolWebPaths: Readonly<Record<string, string>> = {};
-  if (pluginsDir) {
-    const pluginWebInfos = mountPluginWebRoutes(app, pluginsDir);
-    const merged: Record<string, string> = {};
-    for (const info of pluginWebInfos) {
-      console.log(`[HTTP] Plugin Web UI mounted: ${info.mountPath}`);
-      Object.assign(merged, info.toolWebPaths);
+function registerStudioRoutes(ctx: RouteContext): void {
+  const { app, studioManager } = ctx;
+
+  app.get("/api/studios", (_req: Request, res: Response) => {
+    const studios = studioManager.getAll();
+    const response: StudioListResponse = {
+      studios: studios.map((s) => ({
+        id: s.id,
+        type: s.type,
+        placeId: s.placeId,
+        placeName: s.placeName,
+        connectedAt: s.connectedAt.toISOString(),
+        clientCount: 0,
+      })),
+    };
+    res.json(response);
+  });
+
+  app.get("/api/studios/:id", (req: Request, res: Response) => {
+    const studio = ctx.resolveStudio(req.params.id);
+    if (!studio) {
+      res.status(404).json({ error: "Studio not found" });
+      return;
     }
-    toolWebPaths = merged;
-  }
-
-  // === Internal state ===
-  const pendingResults: Map<string, PendingResult> = new Map();
-
-  // Subscription manager with WS forwarding
-  const subscriptionManager =
-    options.subscriptionManager ??
-    new SubscriptionManager({
-      onStudioSubscribe: (studioId, event) => {
-        const ws = studioManager.getWs(studioId);
-        if (ws && ws.readyState === 1) {
-          ws.send(serializeDownstreamMessage({ type: "subscribe", event }));
-        }
-      },
-      onStudioUnsubscribe: (studioId, event) => {
-        const ws = studioManager.getWs(studioId);
-        if (ws && ws.readyState === 1) {
-          ws.send(serializeDownstreamMessage({ type: "unsubscribe", event }));
-        }
-      },
+    res.json({
+      id: studio.id,
+      type: studio.type,
+      placeId: studio.placeId,
+      placeName: studio.placeName,
+      gameId: studio.gameId,
+      userId: studio.userId,
+      gameState: studio.gameState,
+      connectedAt: studio.connectedAt.toISOString(),
+      clientCount: 0,
     });
-  const uiEvents: UIEvent[] = [];
-  const MAX_UI_EVENTS = 100;
-  const waitingUIPolls: Set<Response> = new Set();
+  });
 
-  function addUIEvent(type: string, data: unknown): void {
-    const event: UIEvent = { type, data, timestamp: Date.now() };
-    uiEvents.push(event);
-    while (uiEvents.length > MAX_UI_EVENTS) {
-      uiEvents.shift();
+  app.get("/api/studios/:id/methods", (req: Request, res: Response) => {
+    const studio = ctx.resolveStudio(req.params.id);
+    if (!studio) {
+      res.status(404).json({ error: "Studio not found" });
+      return;
+    }
+    res.json({ methods: studio.methods });
+  });
+
+  app.get("/api/studios/:id/logs", (req: Request, res: Response) => {
+    const studio = ctx.resolveStudio(req.params.id);
+    if (!studio) {
+      res.status(404).json({ error: "Studio not found" });
+      return;
+    }
+    const limit = Math.min(
+      Math.max(parseInt(req.query.limit as string, 10) || 100, 1),
+      1000,
+    );
+    const logs = studioManager.getLogs(studio.id, limit);
+    res.json({ logs });
+  });
+}
+
+function registerCallRoute(ctx: RouteContext): void {
+  const { app, studioManager, pluginTools } = ctx;
+
+  app.post("/api/studios/:id/call", async (req: Request, res: Response) => {
+    const {
+      method,
+      params,
+      timeout = 30,
+    } = req.body as { method: string; params: unknown; timeout?: number };
+
+    if (!method) {
+      res.status(400).json({ error: "method is required" });
+      return;
     }
 
-    for (const res of waitingUIPolls) {
-      try {
-        res.json({ events: [event] });
-      } catch (e) {
-        // ignore
+    const studio = ctx.resolveStudio(req.params.id);
+    if (!studio) {
+      res.status(404).json({ error: "Studio not found" });
+      return;
+    }
+
+    // Hub-side 方法：不转发到 Studio，由 Hub 直接处理
+    if (isHubMethod(method)) {
+      await handleHubMethod(ctx, res, studio, method, params);
+      return;
+    }
+
+    const methodDescriptor = studio.methods.find((m) => m.name === method);
+    if (!methodDescriptor) {
+      res.status(400).json({ error: `Method not available: ${method}` });
+      return;
+    }
+
+    // context 校验：method.context 必须匹配 studio.gameState
+    if (!isMethodAllowedForState(methodDescriptor, studio.gameState)) {
+      res.status(400).json({
+        error: `Method "${method}" requires context "${methodDescriptor.context}", but studio is in "${studio.gameState}" state`,
+      });
+      return;
+    }
+
+    // x-file 参数解析：替换 file:// URI 为文件内容
+    let resolvedParams = params;
+    if (params && typeof params === "object") {
+      const tool = findToolDescriptor(pluginTools, method);
+      if (tool) {
+        try {
+          resolvedParams = resolveFileParams(
+            params as Record<string, unknown>,
+            tool,
+          );
+        } catch (e) {
+          res
+            .status(400)
+            .json({ error: `文件参数解析失败: ${(e as Error).message}` });
+          return;
+        }
       }
     }
-    waitingUIPolls.clear();
+
+    try {
+      const result = await ctx.callStudio(
+        studio.id,
+        method,
+        resolvedParams,
+        timeout,
+      );
+      res.json(result);
+    } catch (e) {
+      res.status(500).json({ error: (e as Error).message });
+    }
+  });
+}
+
+async function handleHubMethod(
+  ctx: RouteContext,
+  res: Response,
+  studio: StudioInstance,
+  method: string,
+  params: unknown,
+): Promise<void> {
+  const requiredContext = method === "startGame" ? "edit" : "play";
+  if (studio.gameState !== requiredContext) {
+    res.status(400).json({
+      error: `Method "${method}" requires context "${requiredContext}", but studio is in "${studio.gameState}" state`,
+    });
+    return;
   }
+
+  try {
+    const result = await executeHubMethod(
+      method,
+      (params ?? {}) as Record<string, unknown>,
+      studio,
+    );
+
+    if (result.success) {
+      const newState = method === "startGame" ? "play" : "edit";
+      ctx.studioManager.updateGameState(studio.id, newState);
+      ctx.addUIEvent("studio_state_changed", {
+        studioId: studio.id,
+        gameState: newState,
+      });
+    }
+
+    res.json(result);
+  } catch (e) {
+    res.status(500).json({ error: (e as Error).message });
+  }
+}
+
+function registerNotificationRoutes(ctx: RouteContext): void {
+  const { app, subscriptionManager } = ctx;
+
+  app.post("/api/studios/:id/subscribe", (req: Request, res: Response) => {
+    const { event, subscriberId } = req.body as {
+      event: string;
+      subscriberId: string;
+    };
+
+    if (!event || !subscriberId) {
+      res.status(400).json({ error: "event and subscriberId are required" });
+      return;
+    }
+
+    const studio = ctx.resolveStudio(req.params.id);
+    if (!studio) {
+      res.status(404).json({ error: "Studio not found" });
+      return;
+    }
+
+    subscriptionManager.subscribe(studio.id, event, subscriberId, () => {
+      /* HTTP subscribers poll for notifications */
+    });
+
+    res.json({ success: true, studioId: studio.id, event });
+  });
+
+  app.post("/api/studios/:id/unsubscribe", (req: Request, res: Response) => {
+    const { event, subscriberId } = req.body as {
+      event: string;
+      subscriberId: string;
+    };
+
+    if (!event || !subscriberId) {
+      res.status(400).json({ error: "event and subscriberId are required" });
+      return;
+    }
+
+    const studio = ctx.resolveStudio(req.params.id);
+    if (!studio) {
+      res.status(404).json({ error: "Studio not found" });
+      return;
+    }
+
+    subscriptionManager.unsubscribe(studio.id, event, subscriberId);
+    res.json({ success: true, studioId: studio.id, event });
+  });
+}
+
+function registerUIRoutes(
+  ctx: RouteContext,
+  uiEvents: UIEvent[],
+  waitingUIPolls: Set<Response>,
+): void {
+  const { app, studioManager, pluginTools, toolWebPaths } = ctx;
+
+  app.get("/api/ui/poll", (req: Request, res: Response) => {
+    const since = parseInt(req.query.since as string, 10) || 0;
+    const timeout = parseInt(req.query.timeout as string, 10) || 30;
+
+    const newEvents = uiEvents.filter((e) => e.timestamp > since);
+    if (newEvents.length > 0) {
+      res.json({ events: newEvents });
+      return;
+    }
+
+    waitingUIPolls.add(res);
+
+    const timer = setTimeout(() => {
+      if (waitingUIPolls.has(res)) {
+        waitingUIPolls.delete(res);
+        try {
+          res.json({ events: [] });
+        } catch {
+          console.warn("[HTTP] UI poll response failed (client disconnected)");
+        }
+      }
+    }, timeout * 1000);
+
+    req.on("close", () => {
+      clearTimeout(timer);
+      waitingUIPolls.delete(res);
+    });
+  });
+
+  app.get("/api/ui/init", (_req: Request, res: Response) => {
+    const studios = studioManager.getAll();
+    res.json({
+      studios: studios.map((s) => ({
+        id: s.id,
+        type: s.type,
+        placeName: s.placeName,
+        creatorName: s.creatorName,
+        creatorType: s.creatorType,
+        placeId: s.placeId,
+        gameId: s.gameId,
+        localPath: s.localPath,
+        connectedAt: s.connectedAt.toISOString(),
+        gameState: s.gameState,
+        methods: s.methods,
+        clientCount: 0,
+      })),
+      pluginTools,
+      toolWebPaths,
+    });
+  });
+}
+
+function registerStatusRoute(app: express.Express): void {
+  app.get("/api/status", async (_req: Request, res: Response) => {
+    const installed = await isInstalledAsService();
+    const serviceRunning = await isServiceRunning();
+
+    res.json({
+      version: VERSION,
+      uptime: process.uptime(),
+      installedAsService: installed,
+      serviceRunning,
+      runningAsService: isRunningAsService(),
+      platform: process.platform,
+      nodeVersion: process.version,
+    });
+  });
+}
+
+// ==================== State & helpers ====================
+
+function createRouteContext(
+  app: express.Express,
+  options: AppOptions,
+  pendingResults: Map<string, PendingResult>,
+  subscriptionManager: SubscriptionManager,
+  toolWebPaths: Readonly<Record<string, string>>,
+  addUIEvent: (type: string, data: unknown) => void,
+): RouteContext {
+  const { studioManager, pluginTools = [] } = options;
 
   function resolveStudio(id: string): StudioInstance | undefined {
     if (id.startsWith("place:"))
@@ -152,14 +419,7 @@ export function createApp(options: AppOptions): {
     method: string,
     params: unknown,
     timeout = 30,
-  ): Promise<{
-    success: boolean;
-    result?: unknown;
-    logs?: unknown;
-    runtimeLogs?: unknown;
-    errors?: unknown;
-    error?: string;
-  }> {
+  ): Promise<CallResult> {
     return new Promise((resolve) => {
       const id = uuidv4();
 
@@ -206,288 +466,105 @@ export function createApp(options: AppOptions): {
     });
   }
 
-  // ==================== Client API ====================
+  return {
+    app,
+    studioManager,
+    pluginTools,
+    subscriptionManager,
+    pendingResults,
+    toolWebPaths,
+    resolveStudio,
+    callStudio,
+    addUIEvent,
+  };
+}
 
-  // API: 获取所有 Studio 列表
-  app.get("/api/studios", (_req: Request, res: Response) => {
-    const studios = studioManager.getAll();
-    const response: StudioListResponse = {
-      studios: studios.map((s) => ({
-        id: s.id,
-        type: s.type,
-        placeId: s.placeId,
-        placeName: s.placeName,
-        connectedAt: s.connectedAt.toISOString(),
-        clientCount: 0,
-      })),
-    };
-    res.json(response);
-  });
+// ==================== Public API ====================
 
-  // API: 获取单个 Studio 详情
-  app.get("/api/studios/:id", (req: Request, res: Response) => {
-    const studio = resolveStudio(req.params.id);
+/**
+ * 创建 Express app（不启动监听）。
+ * 可注入依赖，便于测试。
+ */
+export function createApp(options: AppOptions): {
+  app: express.Express;
+  state: AppState;
+} {
+  const { studioManager, staticDir, pluginsDir } = options;
 
-    if (!studio) {
-      res.status(404).json({ error: "Studio not found" });
-      return;
+  const app = express();
+  app.use(express.json());
+
+  if (staticDir) {
+    app.use(express.static(staticDir));
+  }
+
+  // Plugin Web UI 静态服务
+  let toolWebPaths: Readonly<Record<string, string>> = {};
+  if (pluginsDir) {
+    const pluginWebInfos = mountPluginWebRoutes(app, pluginsDir);
+    const merged: Record<string, string> = {};
+    for (const info of pluginWebInfos) {
+      console.log(`[HTTP] Plugin Web UI mounted: ${info.mountPath}`);
+      Object.assign(merged, info.toolWebPaths);
     }
+    toolWebPaths = merged;
+  }
 
-    res.json({
-      id: studio.id,
-      type: studio.type,
-      placeId: studio.placeId,
-      placeName: studio.placeName,
-      gameId: studio.gameId,
-      userId: studio.userId,
-      gameState: studio.gameState,
-      connectedAt: studio.connectedAt.toISOString(),
-      clientCount: 0,
+  // Internal state
+  const pendingResults: Map<string, PendingResult> = new Map();
+  const subscriptionManager =
+    options.subscriptionManager ??
+    new SubscriptionManager({
+      onStudioSubscribe: (studioId, event) => {
+        const ws = studioManager.getWs(studioId);
+        if (ws && ws.readyState === 1) {
+          ws.send(serializeDownstreamMessage({ type: "subscribe", event }));
+        }
+      },
+      onStudioUnsubscribe: (studioId, event) => {
+        const ws = studioManager.getWs(studioId);
+        if (ws && ws.readyState === 1) {
+          ws.send(serializeDownstreamMessage({ type: "unsubscribe", event }));
+        }
+      },
     });
-  });
 
-  // API: 获取 Studio 可用方法
-  app.get("/api/studios/:id/methods", (req: Request, res: Response) => {
-    const studio = resolveStudio(req.params.id);
-    if (!studio) {
-      res.status(404).json({ error: "Studio not found" });
-      return;
-    }
-    res.json({ methods: studio.methods });
-  });
+  const uiEvents: UIEvent[] = [];
+  const MAX_UI_EVENTS = 100;
+  const waitingUIPolls: Set<Response> = new Set();
 
-  // API: 获取 Studio 日志
-  app.get("/api/studios/:id/logs", (req: Request, res: Response) => {
-    const studio = resolveStudio(req.params.id);
-    if (!studio) {
-      res.status(404).json({ error: "Studio not found" });
-      return;
+  function addUIEvent(type: string, data: unknown): void {
+    const event: UIEvent = { type, data, timestamp: Date.now() };
+    uiEvents.push(event);
+    while (uiEvents.length > MAX_UI_EVENTS) {
+      uiEvents.shift();
     }
 
-    const limit = parseInt(req.query.limit as string, 10) || 100;
-    const logs = studioManager.getLogs(studio.id, limit);
-    res.json({ logs });
-  });
-
-  // API: 调用 Studio 方法（通用入口）
-  app.post("/api/studios/:id/call", async (req: Request, res: Response) => {
-    const {
-      method,
-      params,
-      timeout = 30,
-    } = req.body as { method: string; params: unknown; timeout?: number };
-
-    if (!method) {
-      res.status(400).json({ error: "method is required" });
-      return;
-    }
-
-    const studio = resolveStudio(req.params.id);
-    if (!studio) {
-      res.status(404).json({ error: "Studio not found" });
-      return;
-    }
-
-    // Hub-side 方法：不转发到 Studio，由 Hub 直接处理
-    if (isHubMethod(method)) {
-      // context 校验（startGame → edit, stopGame → play）
-      const requiredContext = method === "startGame" ? "edit" : "play";
-      if (studio.gameState !== requiredContext) {
-        res.status(400).json({
-          error: `Method "${method}" requires context "${requiredContext}", but studio is in "${studio.gameState}" state`,
-        });
-        return;
-      }
-
+    for (const res of waitingUIPolls) {
       try {
-        const result = await executeHubMethod(
-          method,
-          (params ?? {}) as Record<string, unknown>,
-          studio,
-        );
-
-        // 成功后更新 gameState 并通知 UI
-        if (result.success) {
-          const newState = method === "startGame" ? "play" : "edit";
-          studioManager.updateGameState(studio.id, newState);
-          addUIEvent("studio_state_changed", {
-            studioId: studio.id,
-            gameState: newState,
-          });
-        }
-
-        res.json(result);
-      } catch (e) {
-        res.status(500).json({ error: (e as Error).message });
-      }
-      return;
-    }
-
-    const methodDescriptor = studio.methods.find((m) => m.name === method);
-    if (!methodDescriptor) {
-      res.status(400).json({ error: `Method not available: ${method}` });
-      return;
-    }
-
-    // context 校验：method.context 必须匹配 studio.gameState
-    if (!isMethodAllowedForState(methodDescriptor, studio.gameState)) {
-      res.status(400).json({
-        error: `Method "${method}" requires context "${methodDescriptor.context}", but studio is in "${studio.gameState}" state`,
-      });
-      return;
-    }
-
-    // x-file 参数解析：替换 file:// URI 为文件内容
-    let resolvedParams = params;
-    if (params && typeof params === "object") {
-      const tool = findToolDescriptor(pluginTools, method);
-      if (tool) {
-        try {
-          resolvedParams = resolveFileParams(
-            params as Record<string, unknown>,
-            tool,
-          );
-        } catch (e) {
-          res
-            .status(400)
-            .json({ error: `文件参数解析失败: ${(e as Error).message}` });
-          return;
-        }
+        res.json({ events: [event] });
+      } catch {
+        console.warn("[HTTP] UI event push failed (client disconnected)");
       }
     }
+    waitingUIPolls.clear();
+  }
 
-    try {
-      const result = await callStudio(
-        studio.id,
-        method,
-        resolvedParams,
-        timeout,
-      );
-      res.json(result);
-    } catch (e) {
-      res.status(500).json({ error: (e as Error).message });
-    }
-  });
+  // Build route context and register all routes
+  const ctx = createRouteContext(
+    app,
+    options,
+    pendingResults,
+    subscriptionManager,
+    toolWebPaths,
+    addUIEvent,
+  );
 
-  // ==================== Notification API ====================
-
-  // 订阅 Studio 事件
-  app.post("/api/studios/:id/subscribe", (req: Request, res: Response) => {
-    const { event, subscriberId } = req.body as {
-      event: string;
-      subscriberId: string;
-    };
-
-    if (!event || !subscriberId) {
-      res.status(400).json({ error: "event and subscriberId are required" });
-      return;
-    }
-
-    const studio = resolveStudio(req.params.id);
-    if (!studio) {
-      res.status(404).json({ error: "Studio not found" });
-      return;
-    }
-
-    subscriptionManager.subscribe(studio.id, event, subscriberId, () => {
-      /* HTTP subscribers poll for notifications */
-    });
-
-    res.json({ success: true, studioId: studio.id, event });
-  });
-
-  // 取消订阅
-  app.post("/api/studios/:id/unsubscribe", (req: Request, res: Response) => {
-    const { event, subscriberId } = req.body as {
-      event: string;
-      subscriberId: string;
-    };
-
-    if (!event || !subscriberId) {
-      res.status(400).json({ error: "event and subscriberId are required" });
-      return;
-    }
-
-    const studio = resolveStudio(req.params.id);
-    if (!studio) {
-      res.status(404).json({ error: "Studio not found" });
-      return;
-    }
-
-    subscriptionManager.unsubscribe(studio.id, event, subscriberId);
-    res.json({ success: true, studioId: studio.id, event });
-  });
-
-  // ==================== UI API ====================
-
-  // UI 长轮询获取更新
-  app.get("/api/ui/poll", (req: Request, res: Response) => {
-    const since = parseInt(req.query.since as string, 10) || 0;
-    const timeout = parseInt(req.query.timeout as string, 10) || 30;
-
-    const newEvents = uiEvents.filter((e) => e.timestamp > since);
-    if (newEvents.length > 0) {
-      res.json({ events: newEvents });
-      return;
-    }
-
-    waitingUIPolls.add(res);
-
-    const timer = setTimeout(() => {
-      if (waitingUIPolls.has(res)) {
-        waitingUIPolls.delete(res);
-        try {
-          res.json({ events: [] });
-        } catch (e) {
-          // ignore
-        }
-      }
-    }, timeout * 1000);
-
-    req.on("close", () => {
-      clearTimeout(timer);
-      waitingUIPolls.delete(res);
-    });
-  });
-
-  // UI 初始化数据
-  app.get("/api/ui/init", (_req: Request, res: Response) => {
-    const studios = studioManager.getAll();
-    res.json({
-      studios: studios.map((s) => ({
-        id: s.id,
-        type: s.type,
-        placeName: s.placeName,
-        creatorName: s.creatorName,
-        creatorType: s.creatorType,
-        placeId: s.placeId,
-        gameId: s.gameId,
-        localPath: s.localPath,
-        connectedAt: s.connectedAt.toISOString(),
-        gameState: s.gameState,
-        methods: s.methods,
-        clientCount: 0,
-      })),
-      pluginTools,
-      toolWebPaths,
-    });
-  });
-
-  // API: 获取 Hub 状态
-  app.get("/api/status", async (_req: Request, res: Response) => {
-    const installed = await isInstalledAsService();
-    const serviceRunning = await isServiceRunning();
-
-    res.json({
-      version: VERSION,
-      uptime: process.uptime(),
-      installedAsService: installed,
-      serviceRunning,
-      runningAsService: isRunningAsService(),
-      platform: process.platform,
-      nodeVersion: process.version,
-    });
-  });
+  registerStudioRoutes(ctx);
+  registerCallRoute(ctx);
+  registerNotificationRoutes(ctx);
+  registerUIRoutes(ctx, uiEvents, waitingUIPolls);
+  registerStatusRoute(app);
 
   return {
     app,
@@ -514,7 +591,7 @@ export function createHttpServer(port: number = 8080) {
     onUIEvent: state.addUIEvent,
   });
 
-  server.listen(port, () => {
+  server.listen(port, "127.0.0.1", () => {
     console.log(`🐉 Studio Hub running at http://localhost:${port}`);
     console.log(`   WebSocket ws://localhost:${port}`);
   });

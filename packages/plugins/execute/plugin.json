@@ -10,6 +10,8 @@
     {
       "name": "execute",
       "description": "Execute Lua code in Roblox Studio. Supports three modes: eval (direct loadstring), run (server-side via StudioTestService), play (full client+server test).",
+      "context": "both",
+      "target": ["server", "client"],
       "inputSchema": {
         "type": "object",
         "properties": {

@@ -18,12 +18,17 @@ Runtime.debugMode = false
 -- === Public API ===
 
 function Runtime:registerHandler(descriptor: { name: string, description: string, inputSchema: any, context: string? }, handler: (params: { [string]: any }) -> any)
+	assert(type(descriptor) == "table", "[HubRuntime] registerHandler: descriptor must be a table")
+	assert(type(descriptor.name) == "string" and #descriptor.name > 0, "[HubRuntime] registerHandler: descriptor.name is required")
+	assert(type(descriptor.description) == "string", "[HubRuntime] registerHandler: descriptor.description is required")
+	assert(type(handler) == "function", "[HubRuntime] registerHandler: handler must be a function")
+
 	local name = descriptor.name
 	self._handlers[name] = handler
 	self._methods[name] = {
 		name = descriptor.name,
 		description = descriptor.description,
-		inputSchema = descriptor.inputSchema,
+		inputSchema = descriptor.inputSchema or { type = "object", properties = {} },
 		context = descriptor.context or "both",
 	}
 end
@@ -291,6 +296,7 @@ function Runtime:getStudioInfo(): { [string]: any }
 	end
 
 	return {
+		success = true,
 		placeId = game.PlaceId,
 		placeName = placeName,
 		creatorName = creatorName,

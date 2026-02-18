@@ -83,7 +83,6 @@ describe("plugin commands", () => {
       const { [name]: _, ...rest } = lock.plugins;
       return { plugins: rest };
     });
-    mockLockFile.computeDirectoryHash.mockReturnValue("sha256:mock-hash");
   });
 
   afterEach(() => {
@@ -108,9 +107,9 @@ describe("plugin commands", () => {
         ],
       };
 
-      // Mock child_process.execSync
-      const { execSync } = await import("child_process");
-      vi.mocked(execSync).mockReturnValue(Buffer.from(""));
+      // Mock child_process.execFileSync
+      const { execFileSync } = await import("child_process");
+      vi.mocked(execFileSync).mockReturnValue(Buffer.from(""));
 
       // Mock plugin.json reading
       mockFs.existsSync = vi.fn().mockImplementation((p: string) => {
@@ -129,8 +128,9 @@ describe("plugin commands", () => {
       await pluginInstall(nameOrRepo);
 
       // Verify git clone was called
-      expect(execSync).toHaveBeenCalledWith(
-        expect.stringContaining("git clone"),
+      expect(execFileSync).toHaveBeenCalledWith(
+        "git",
+        expect.arrayContaining(["clone"]),
         expect.any(Object),
       );
 
@@ -183,9 +183,9 @@ describe("plugin commands", () => {
 
       mockMarketplace.searchInMarketplaces.mockResolvedValue(mockSearchResult);
 
-      // Mock child_process.execSync for git clone
-      const { execSync } = await import("child_process");
-      vi.mocked(execSync).mockReturnValue(Buffer.from(""));
+      // Mock child_process.execFileSync for git clone
+      const { execFileSync } = await import("child_process");
+      vi.mocked(execFileSync).mockReturnValue(Buffer.from(""));
 
       // Mock plugin.json reading
       mockFs.existsSync = vi.fn().mockImplementation((p: string) => {
@@ -222,9 +222,9 @@ describe("plugin commands", () => {
     it("应该在 plugin.json 不存在时报错", async () => {
       const nameOrRepo = "test/plugin";
 
-      // Mock child_process.execSync
-      const { execSync } = await import("child_process");
-      vi.mocked(execSync).mockReturnValue(Buffer.from(""));
+      // Mock child_process.execFileSync
+      const { execFileSync } = await import("child_process");
+      vi.mocked(execFileSync).mockReturnValue(Buffer.from(""));
 
       // Mock plugin.json NOT found, but temp dir exists
       mockFs.existsSync = vi.fn().mockImplementation((p: string) => {
@@ -273,16 +273,15 @@ describe("plugin commands", () => {
             source: "test/old-plugin",
             marketplace: null,
             installedAt: "2026-01-01T00:00:00.000Z",
-            hash: "sha256:old-hash",
           },
         },
       };
 
       mockLockFile.readLockFile.mockReturnValue(existingLock);
 
-      // Mock child_process.execSync
-      const { execSync } = await import("child_process");
-      vi.mocked(execSync).mockReturnValue(Buffer.from(""));
+      // Mock child_process.execFileSync
+      const { execFileSync } = await import("child_process");
+      vi.mocked(execFileSync).mockReturnValue(Buffer.from(""));
 
       // Mock plugin.json reading
       mockFs.existsSync = vi.fn().mockImplementation((p: string) => {
@@ -353,8 +352,8 @@ describe("plugin commands", () => {
       await pluginInstall(pluginName);
 
       // Verify no git clone for local path
-      const { execSync } = await import("child_process");
-      expect(execSync).not.toHaveBeenCalled();
+      const { execFileSync } = await import("child_process");
+      expect(execFileSync).not.toHaveBeenCalled();
 
       // Verify plugin was installed
       expect(mockLockFile.writeLockFile).toHaveBeenCalled();
@@ -368,9 +367,9 @@ describe("plugin commands", () => {
         description: "Test",
       };
 
-      // Mock child_process.execSync
-      const { execSync } = await import("child_process");
-      vi.mocked(execSync).mockReturnValue(Buffer.from(""));
+      // Mock child_process.execFileSync
+      const { execFileSync } = await import("child_process");
+      vi.mocked(execFileSync).mockReturnValue(Buffer.from(""));
 
       // Mock existsSync to return false for temp dir on cleanup check
       mockFs.existsSync = vi.fn().mockImplementation((p: string) => {
@@ -405,7 +404,6 @@ describe("plugin commands", () => {
             source: "test/plugin",
             marketplace: null,
             installedAt: "2026-01-01T00:00:00.000Z",
-            hash: "sha256:hash",
           },
         },
       };
@@ -457,7 +455,6 @@ describe("plugin commands", () => {
             source: "test/plugin",
             marketplace: null,
             installedAt: "2026-01-01T00:00:00.000Z",
-            hash: "sha256:hash",
           },
         },
       };
@@ -505,14 +502,12 @@ describe("plugin commands", () => {
             source: "demiforge/hub-plugin-execute",
             marketplace: "demiforge/hub-plugins",
             installedAt: "2026-01-15T10:00:00.000Z",
-            hash: "sha256:hash1",
           },
           "custom-plugin": {
             version: "2.5.3",
             source: "custom/plugin",
             marketplace: null,
             installedAt: "2026-02-01T14:30:00.000Z",
-            hash: "sha256:hash2",
           },
         },
       };
@@ -566,7 +561,6 @@ describe("plugin commands", () => {
             source: "owner/repo",
             marketplace: null,
             installedAt: "2026-02-15T00:00:00.000Z",
-            hash: "sha256:hash",
           },
         },
       };
@@ -678,7 +672,6 @@ describe("plugin commands", () => {
             source: "demiforge/hub-plugin-execute",
             marketplace: "demiforge/hub-plugins",
             installedAt: "2026-01-01T00:00:00.000Z",
-            hash: "sha256:hash",
           },
         },
       };
@@ -703,8 +696,8 @@ describe("plugin commands", () => {
 
       mockMarketplace.searchInMarketplaces.mockResolvedValue(mockSearchResult);
 
-      const { execSync } = await import("child_process");
-      vi.mocked(execSync).mockReturnValue(Buffer.from(""));
+      const { execFileSync } = await import("child_process");
+      vi.mocked(execFileSync).mockReturnValue(Buffer.from(""));
 
       mockFs.existsSync = vi.fn().mockImplementation((p: string) => {
         if (p === path.join(mockTempDir, "plugin.json")) return true;
@@ -751,14 +744,12 @@ describe("plugin commands", () => {
             source: "test/a",
             marketplace: null,
             installedAt: "2026-01-01T00:00:00.000Z",
-            hash: "sha256:hash-a",
           },
           "plugin-b": {
             version: "2.0.0",
             source: "test/b",
             marketplace: null,
             installedAt: "2026-01-01T00:00:00.000Z",
-            hash: "sha256:hash-b",
           },
         },
       };
@@ -771,8 +762,8 @@ describe("plugin commands", () => {
         description: "Test",
       };
 
-      const { execSync } = await import("child_process");
-      vi.mocked(execSync).mockReturnValue(Buffer.from(""));
+      const { execFileSync } = await import("child_process");
+      vi.mocked(execFileSync).mockReturnValue(Buffer.from(""));
 
       mockFs.existsSync = vi.fn().mockImplementation((p: string) => {
         if (p === path.join(mockTempDir, "plugin.json")) return true;
@@ -794,7 +785,7 @@ describe("plugin commands", () => {
       );
 
       // Verify both plugins were updated (git clone called twice)
-      expect(execSync).toHaveBeenCalledTimes(2);
+      expect(execFileSync).toHaveBeenCalledTimes(2);
     });
 
     it("应该在没有插件时显示空消息", async () => {
@@ -815,14 +806,12 @@ describe("plugin commands", () => {
             source: "test/success",
             marketplace: null,
             installedAt: "2026-01-01T00:00:00.000Z",
-            hash: "sha256:hash-1",
           },
           "plugin-fail": {
             version: "1.0.0",
             source: "test/fail",
             marketplace: null,
             installedAt: "2026-01-01T00:00:00.000Z",
-            hash: "sha256:hash-2",
           },
         },
       };
@@ -835,9 +824,9 @@ describe("plugin commands", () => {
         description: "Test",
       };
 
-      const { execSync } = await import("child_process");
+      const { execFileSync } = await import("child_process");
       let callCount = 0;
-      vi.mocked(execSync).mockImplementation(() => {
+      vi.mocked(execFileSync).mockImplementation(() => {
         callCount++;
         if (callCount === 2) {
           throw new Error("Git clone failed");
@@ -898,8 +887,8 @@ describe("plugin commands", () => {
     it("应该处理 plugin.json 解析错误", async () => {
       const nameOrRepo = "test/plugin";
 
-      const { execSync } = await import("child_process");
-      vi.mocked(execSync).mockReturnValue(Buffer.from(""));
+      const { execFileSync } = await import("child_process");
+      vi.mocked(execFileSync).mockReturnValue(Buffer.from(""));
 
       mockFs.existsSync = vi.fn().mockImplementation((p: string) => {
         return p === path.join(mockTempDir, "plugin.json");
@@ -920,8 +909,8 @@ describe("plugin commands", () => {
     it("应该处理 git clone 失败", async () => {
       const nameOrRepo = "test/nonexistent";
 
-      const { execSync } = await import("child_process");
-      vi.mocked(execSync).mockImplementation(() => {
+      const { execFileSync } = await import("child_process");
+      vi.mocked(execFileSync).mockImplementation(() => {
         throw new Error("Repository not found");
       });
 
@@ -939,8 +928,8 @@ describe("plugin commands", () => {
     it("应该处理无效的插件源格式", async () => {
       const invalidSource = "invalid-format";
 
-      const { execSync } = await import("child_process");
-      vi.mocked(execSync).mockImplementation(() => {
+      const { execFileSync } = await import("child_process");
+      vi.mocked(execFileSync).mockImplementation(() => {
         throw new Error(`无效的插件源: ${invalidSource}`);
       });
 
@@ -968,8 +957,8 @@ describe("plugin commands", () => {
         description: "Test",
       };
 
-      const { execSync } = await import("child_process");
-      vi.mocked(execSync).mockReturnValue(Buffer.from(""));
+      const { execFileSync } = await import("child_process");
+      vi.mocked(execFileSync).mockReturnValue(Buffer.from(""));
 
       mockFs.existsSync = vi.fn().mockImplementation((p: string) => {
         if (p === path.join(mockTempDir, "plugin.json")) return true;

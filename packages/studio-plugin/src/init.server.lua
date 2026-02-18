@@ -263,8 +263,15 @@ local function dispatchCommand(id: string?, method: string, params: { [string]: 
 	end
 end
 
+local monitorThread: thread? = nil
+
 local function monitorGameState()
-	task.spawn(function()
+	-- 防止重复创建监听线程
+	if monitorThread and coroutine.status(monitorThread) ~= "dead" then
+		task.cancel(monitorThread)
+	end
+
+	monitorThread = task.spawn(function()
 		while isConnected and ws do
 			local newState = Runtime:detectGameState()
 			if newState ~= gameState then
@@ -277,6 +284,7 @@ local function monitorGameState()
 			end
 			task.wait(1)
 		end
+		monitorThread = nil
 	end)
 end
 

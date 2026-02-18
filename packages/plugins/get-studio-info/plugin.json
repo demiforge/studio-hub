@@ -10,6 +10,7 @@
     {
       "name": "getStudioInfo",
       "description": "Get current Roblox Studio environment information including place ID, place name, creator info, and local path.",
+      "context": "both",
       "inputSchema": {
         "type": "object",
         "properties": {}

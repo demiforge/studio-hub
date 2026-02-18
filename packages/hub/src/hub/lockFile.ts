@@ -1,5 +1,4 @@
 import fs from "fs";
-import crypto from "crypto";
 import path from "path";
 import { getLockFilePath, getPluginsDir } from "./hubPaths.js";
 import type { PluginsLock, PluginLockEntry } from "./pluginTypes.js";
@@ -60,36 +59,4 @@ export function removePluginEntry(
 ): PluginsLock {
   const { [name]: _, ...rest } = lock.plugins;
   return { plugins: rest };
-}
-
-/**
- * 计算目录内容的 SHA256 hash
- * 用于检测本地修改
- */
-export function computeDirectoryHash(dirPath: string): string {
-  const hash = crypto.createHash("sha256");
-
-  function walkDir(dir: string): void {
-    const entries = fs.readdirSync(dir, { withFileTypes: true });
-    // 排序确保稳定 hash
-    const sorted = [...entries].sort((a, b) => a.name.localeCompare(b.name));
-
-    for (const entry of sorted) {
-      const fullPath = path.join(dir, entry.name);
-      if (entry.isDirectory()) {
-        hash.update(`dir:${entry.name}\n`);
-        walkDir(fullPath);
-      } else if (entry.isFile()) {
-        const content = fs.readFileSync(fullPath);
-        hash.update(`file:${entry.name}:${content.length}\n`);
-        hash.update(content);
-      }
-    }
-  }
-
-  if (fs.existsSync(dirPath)) {
-    walkDir(dirPath);
-  }
-
-  return `sha256:${hash.digest("hex")}`;
 }

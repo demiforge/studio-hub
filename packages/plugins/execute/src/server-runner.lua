@@ -2,10 +2,11 @@
 	Server Runner Template
 	用于 run/play 模式的服务端脚本模板
 	
-	占位符: 
+	占位符:
 	  {{CODE}} - 用户代码
 	  {{DEBUG}} - 调试模式 (true/false)
 	  {{MODE}} - 执行模式 (run/play)
+	  {{TIMEOUT}} - 超时时间(秒)
 	
 	Play 模式下会等待客户端完成后再结束测试
 ]]
@@ -18,6 +19,7 @@ local ScriptContext = game:GetService("ScriptContext")
 
 local DEBUG = {{DEBUG}}
 local MODE = "{{MODE}}"
+local TIMEOUT = {{TIMEOUT}}
 
 local function debugPrint(...)
 	if DEBUG then
@@ -73,7 +75,7 @@ task.spawn(function()
 end)
 
 -- 等待代码执行完成（成功或出错）
-local codeTimeout = 30
+local codeTimeout = TIMEOUT
 local startCodeTime = tick()
 while not codeFinished and (tick() - startCodeTime) < codeTimeout do
 	task.wait(0.1)
@@ -123,7 +125,7 @@ if isPlayMode and clientResultEvent then
 	debugPrint("Play mode: waiting for client...")
 	
 	local clientCompleted = false
-	local clientTimeout = 30
+	local clientTimeout = TIMEOUT
 	local startTime = tick()
 	
 	clientResultEvent.OnServerEvent:Connect(function(player, clientData)

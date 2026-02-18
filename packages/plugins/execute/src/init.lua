@@ -28,6 +28,7 @@ return function(runtime)
 
 		local code = params.code :: string
 		local mode = params.mode or "eval" :: string
+		local timeout = params.timeout or 30
 		local debugMode = runtime.debugMode
 
 		local function debugPrint(...)
@@ -108,6 +109,7 @@ return function(runtime)
 				:gsub("{{CODE}}", code)
 				:gsub("{{DEBUG}}", tostring(debugMode))
 				:gsub("{{MODE}}", mode)
+				:gsub("{{TIMEOUT}}", tostring(timeout))
 
 			-- Cleanup any existing test scripts
 			local existingServer = ServerScriptService:FindFirstChild("StudioHubTestRunner")
@@ -131,6 +133,7 @@ return function(runtime)
 				local clientScriptSource = clientTemplate.Source
 					:gsub("{{CODE}}", code)
 					:gsub("{{DEBUG}}", tostring(debugMode))
+					:gsub("{{TIMEOUT}}", tostring(timeout))
 				local clientScript = Instance.new("LocalScript")
 				clientScript.Name = "StudioHubTestRunner"
 				clientScript.Source = clientScriptSource

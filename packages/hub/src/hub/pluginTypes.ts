@@ -43,7 +43,6 @@ export interface PluginLockEntry {
   readonly source: string;
   readonly marketplace: string | null;
   readonly installedAt: string;
-  readonly hash: string;
 }
 
 /**
