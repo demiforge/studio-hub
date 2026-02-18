@@ -51,9 +51,17 @@ function MockPlugin.create(game: any, Runtime: any, port: number): MockPluginIns
 	end
 
 	local function sendHello()
+		local studioInfo = nil
+		local ok, info = pcall(function()
+			return Runtime:call("getStudioInfo", {})
+		end)
+		if ok then
+			studioInfo = info
+		end
+
 		sendMessage({
 			type = "hello",
-			studioInfo = Runtime:getStudioInfo(),
+			studioInfo = studioInfo,
 			methods = Runtime:getAvailableMethods(),
 			gameState = self.gameState,
 		})

@@ -130,6 +130,7 @@ env = setmetatable({
 	print = print,
 	warn = warn,
 	error = error,
+	assert = assert,
 	pcall = pcall,
 	xpcall = xpcall,
 	type = type,
