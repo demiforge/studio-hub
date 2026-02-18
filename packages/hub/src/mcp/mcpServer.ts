@@ -9,6 +9,7 @@ import type { PluginToolDef } from "../hub/pluginTypes.js";
 import { selectStudio, callStudioMethod } from "./studioSelector.js";
 import { loadHubConfig, checkDependencies } from "../hub/hubConfig.js";
 import { getPluginsDir } from "../hub/hubPaths.js";
+import { ensureHubRunning } from "../utils/ensureHubRunning.js";
 
 /**
  * 将 plugin.json 的 tool 描述符转换为 MCP Tool 格式
@@ -47,6 +48,22 @@ export interface McpServerOptions {
 export async function startMcpServer(
   options: McpServerOptions = {},
 ): Promise<Server> {
+  // 确保 Hub 服务正在运行（MCP tool 调用需要通过 Hub HTTP API 转发）
+  const port = parseInt(process.env.STUDIO_HUB_PORT || "35888", 10);
+  try {
+    const alreadyRunning = await ensureHubRunning(port);
+    if (alreadyRunning) {
+      console.error(`[MCP] Hub 服务已在运行 (port ${port})`);
+    } else {
+      console.error(`[MCP] Hub 服务已自动启动 (port ${port})`);
+    }
+  } catch (err) {
+    console.error(`[MCP] Hub 服务启动失败: ${(err as Error).message}`);
+    console.error(
+      "[MCP] tool 调用将无法转发到 Studio，请手动运行 studio-hub serve",
+    );
+  }
+
   const pluginTools = options.pluginTools ?? discoverPluginTools();
 
   const server = new Server(
