@@ -75,8 +75,14 @@ export function checkDependencies(
   const missing: string[] = [];
 
   for (const dep of dependencies) {
-    const pluginDir = path.join(pluginsDir, dep);
-    const manifestPath = path.join(pluginDir, "plugin.json");
+    // 支持 owner/repo 格式：取最后一段作为目录名
+    const dirName = dep.includes("/") ? dep.split("/").pop()! : dep;
+    const pluginDir = path.join(pluginsDir, dirName);
+    const manifestPath = path.join(
+      pluginDir,
+      ".studio-hub-plugin",
+      "plugin.json",
+    );
 
     if (fs.existsSync(manifestPath)) {
       installed.push(dep);

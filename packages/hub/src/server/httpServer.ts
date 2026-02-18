@@ -16,7 +16,7 @@ import {
   resolveFileParams,
   findToolDescriptor,
 } from "../utils/fileResolver.js";
-import { discoverPluginTools } from "../hub/pluginDiscovery.js";
+import { discoverPluginToolsMultiLevel } from "../hub/pluginDiscovery.js";
 import { getPluginsDir } from "../hub/hubPaths.js";
 import type { PluginToolDef } from "../hub/pluginTypes.js";
 import { SubscriptionManager } from "../hub/subscriptionManager.js";
@@ -78,6 +78,7 @@ interface RouteContext {
     method: string,
     params: unknown,
     timeout?: number,
+    target?: "server" | "client",
   ): Promise<CallResult>;
   addUIEvent(type: string, data: unknown): void;
 }
@@ -161,8 +162,14 @@ function registerCallRoute(ctx: RouteContext): void {
     const {
       method,
       params,
+      target,
       timeout = 30,
-    } = req.body as { method: string; params: unknown; timeout?: number };
+    } = req.body as {
+      method: string;
+      params: unknown;
+      target?: string;
+      timeout?: number;
+    };
 
     if (!method) {
       res.status(400).json({ error: "method is required" });
@@ -220,6 +227,7 @@ function registerCallRoute(ctx: RouteContext): void {
         method,
         resolvedParams,
         timeout,
+        target as "server" | "client" | undefined,
       );
       res.json(result);
     } catch (e) {
@@ -419,6 +427,7 @@ function createRouteContext(
     method: string,
     params: unknown,
     timeout = 30,
+    target?: "server" | "client",
   ): Promise<CallResult> {
     return new Promise((resolve) => {
       const id = uuidv4();
@@ -461,6 +470,7 @@ function createRouteContext(
           id,
           method,
           params: (params ?? {}) as Record<string, unknown>,
+          target,
         }),
       );
     });
@@ -575,7 +585,7 @@ export function createApp(options: AppOptions): {
 export function createHttpServer(port: number = 8080) {
   const { app, state } = createApp({
     studioManager: defaultStudioManager,
-    pluginTools: discoverPluginTools(),
+    pluginTools: discoverPluginToolsMultiLevel({ cwd: process.cwd() }),
     staticDir: path.join(__dirname, "../../public"),
     pluginsDir: getPluginsDir(),
   });

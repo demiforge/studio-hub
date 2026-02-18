@@ -148,7 +148,7 @@ Studio Hub - open 命令
 
 描述:
   将 Hub Runtime 注入到指定的 .rbxl 文件中，然后在 Roblox Studio 中打开。
-  Runtime 会被注入到 ReplicatedStorage.__HubRuntime__，包含：
+  Runtime 会被注入到 ReplicatedStorage[".studio-hub"]，包含：
   - 内置插件（execute, getStudioInfo）
   - 用户插件（来自 ~/.studio-hub/plugins/）
   - 额外插件目录（通过 --plugin-dir 指定）

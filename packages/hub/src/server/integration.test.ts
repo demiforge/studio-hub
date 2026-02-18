@@ -307,6 +307,113 @@ describe("Integration Tests", () => {
     });
   });
 
+  // ==================== Suite 1b: target 透传 ====================
+  describe("Suite 1b: target 字段透传到 WS command", () => {
+    let server: IntegrationServer;
+
+    beforeEach(async () => {
+      server = await createIntegrationServer();
+    });
+    afterEach(async () => {
+      await destroyServer(server);
+    });
+
+    it("1b.1 call 携带 target:server → WS command 包含 target:server", async () => {
+      const studio = await connectSimulatedStudio(server.port, {
+        gameState: "play",
+      });
+
+      const callDone = fireRequest(
+        request(server.httpServer)
+          .post(`/api/studios/${studio.studioId}/call`)
+          .send({
+            method: "execute",
+            params: { code: "1" },
+            target: "server",
+            timeout: 5,
+          }),
+      );
+      await new Promise((r) => setTimeout(r, 50));
+
+      const cmd = (await studio.messages.next()) as {
+        id: string;
+        target?: string;
+      };
+      expect(cmd.target).toBe("server");
+
+      studio.ws.send(
+        JSON.stringify({
+          type: "result",
+          id: cmd.id,
+          payload: { success: true, result: 1 },
+        }),
+      );
+      await callDone;
+      studio.ws.close();
+    });
+
+    it("1b.2 call 携带 target:client → WS command 包含 target:client", async () => {
+      const studio = await connectSimulatedStudio(server.port, {
+        gameState: "play",
+      });
+
+      const callDone = fireRequest(
+        request(server.httpServer)
+          .post(`/api/studios/${studio.studioId}/call`)
+          .send({
+            method: "execute",
+            params: { code: "1" },
+            target: "client",
+            timeout: 5,
+          }),
+      );
+      await new Promise((r) => setTimeout(r, 50));
+
+      const cmd = (await studio.messages.next()) as {
+        id: string;
+        target?: string;
+      };
+      expect(cmd.target).toBe("client");
+
+      studio.ws.send(
+        JSON.stringify({
+          type: "result",
+          id: cmd.id,
+          payload: { success: true, result: 1 },
+        }),
+      );
+      await callDone;
+      studio.ws.close();
+    });
+
+    it("1b.3 call 不携带 target → WS command 不含 target 字段", async () => {
+      const studio = await connectSimulatedStudio(server.port);
+
+      const callDone = fireRequest(
+        request(server.httpServer)
+          .post(`/api/studios/${studio.studioId}/call`)
+          .send({ method: "execute", params: { code: "1" }, timeout: 5 }),
+      );
+      await new Promise((r) => setTimeout(r, 50));
+
+      const cmd = (await studio.messages.next()) as {
+        id: string;
+        target?: string;
+      };
+      expect(cmd.target).toBeUndefined();
+
+      studio.ws.send(
+        JSON.stringify({
+          type: "result",
+          id: cmd.id,
+          payload: { success: true, result: 1 },
+        }),
+      );
+      await callDone;
+      studio.ws.close();
+    });
+  });
+
   // ==================== Suite 2 ====================
   describe("Suite 2: Plugin Web + API 共存", () => {
     let server: IntegrationServer;
@@ -316,9 +423,11 @@ describe("Integration Tests", () => {
       tmpDir = makeTmpDir();
       const pluginDir = path.join(tmpDir, "test-plugin");
       const webDir = path.join(pluginDir, "web", "dist");
+      const manifestDir = path.join(pluginDir, ".studio-hub-plugin");
       fs.mkdirSync(webDir, { recursive: true });
+      fs.mkdirSync(manifestDir, { recursive: true });
       fs.writeFileSync(
-        path.join(pluginDir, "plugin.json"),
+        path.join(manifestDir, "plugin.json"),
         JSON.stringify({
           name: "test-plugin",
           version: "0.1.0",

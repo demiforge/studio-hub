@@ -176,7 +176,7 @@ end
 
 -- === Load Runtime ===
 
-local runtimeModule = game:GetService("ReplicatedStorage"):FindFirstChild("__HubRuntime__")
+local runtimeModule = game:GetService("ReplicatedStorage"):FindFirstChild(".studio-hub")
 local Runtime = nil :: any
 
 if runtimeModule and runtimeModule:IsA("ModuleScript") then
@@ -199,7 +199,7 @@ if not Runtime then
 	hintLabel.TextColor3 = Color3.fromRGB(255, 200, 100)
 	hintLabel.TextXAlignment = Enum.TextXAlignment.Left
 	hintLabel.TextWrapped = true
-	hintLabel.Text = "Use 'roblox-studio-hub open <place>' to inject Runtime."
+	hintLabel.Text = "Use 'studio-hub open <place.rbxl>' to inject Runtime."
 	hintLabel.LayoutOrder = 8
 	hintLabel.Parent = frame
 
@@ -236,9 +236,19 @@ Runtime:setNotifySink(function(event: string, data: any)
 end)
 
 local function sendHello()
+	local studioInfo = nil
+	local ok, info = pcall(function()
+		return Runtime:call("getStudioInfo", {})
+	end)
+	if ok then
+		studioInfo = info
+	else
+		warn("[StudioHub] Failed to get studio info:", info)
+	end
+
 	sendMessage({
 		type = "hello",
-		studioInfo = Runtime:getStudioInfo(),
+		studioInfo = studioInfo,
 		methods = Runtime:getAvailableMethods(),
 		gameState = gameState,
 	})
@@ -252,8 +262,12 @@ local function sendResult(id: string, payload: { [string]: any })
 	})
 end
 
-local function dispatchCommand(id: string?, method: string, params: { [string]: any }?)
-	local ok, result = Runtime:executeHandler(method, params or {})
+local function dispatchCommand(id: string?, method: string, params: { [string]: any }?, target: string?)
+	local context = {
+		target = target,
+		gameState = gameState,
+	}
+	local ok, result = Runtime:executeHandler(method, params or {}, context)
 	if id then
 		if ok then
 			sendResult(id, result or { success = true })
@@ -307,7 +321,7 @@ local function handleWsMessage(raw: string)
 		monitorGameState()
 
 	elseif msg.type == "command" then
-		task.spawn(dispatchCommand, msg.id, msg.method, msg.params)
+		task.spawn(dispatchCommand, msg.id, msg.method, msg.params, msg.target)
 
 	elseif msg.type == "ping" then
 		sendMessage({ type = "pong" })
@@ -458,7 +472,7 @@ RunService.Heartbeat:Connect(function()
 		if ws then
 			-- Try to send a keepalive; if it fails, connection is dead
 			local ok = pcall(function()
-				ws:Send(HttpService:JSONEncode({ type = "pong" }))
+				ws:Send(HttpService:JSONEncode({ type = "ping" }))
 			end)
 			if not ok then
 				ws = nil

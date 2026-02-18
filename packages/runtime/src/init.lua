@@ -8,7 +8,7 @@
 local RunService = game:GetService("RunService")
 
 local Runtime = {}
-Runtime._handlers = {} :: { [string]: (params: { [string]: any }) -> any }
+Runtime._handlers = {} :: { [string]: (params: { [string]: any }, context: { target: string?, gameState: string? }?) -> any }
 Runtime._methods = {} :: { [string]: { name: string, description: string, inputSchema: any, context: string? } }
 Runtime._notifications = {} :: { [string]: { setup: (any) -> any, cleanup: (any?) -> () } }
 Runtime._notifySink = nil :: ((event: string, data: any) -> ())?
@@ -17,7 +17,7 @@ Runtime.debugMode = false
 
 -- === Public API ===
 
-function Runtime:registerHandler(descriptor: { name: string, description: string, inputSchema: any, context: string? }, handler: (params: { [string]: any }) -> any)
+function Runtime:registerHandler(descriptor: { name: string, description: string, inputSchema: any, context: string? }, handler: (params: { [string]: any }, context: { target: string?, gameState: string? }?) -> any)
 	assert(type(descriptor) == "table", "[HubRuntime] registerHandler: descriptor must be a table")
 	assert(type(descriptor.name) == "string" and #descriptor.name > 0, "[HubRuntime] registerHandler: descriptor.name is required")
 	assert(type(descriptor.description) == "string", "[HubRuntime] registerHandler: descriptor.description is required")
@@ -41,12 +41,12 @@ function Runtime:getAvailableMethods(): { { name: string, description: string, i
 	return methods
 end
 
-function Runtime:executeHandler(method: string, params: { [string]: any }): (boolean, any)
+function Runtime:executeHandler(method: string, params: { [string]: any }, context: { target: string?, gameState: string? }?): (boolean, any)
 	local handler = self._handlers[method]
 	if not handler then
 		return false, "Unknown method: " .. tostring(method)
 	end
-	return pcall(handler, params or {})
+	return pcall(handler, params or {}, context)
 end
 
 function Runtime:call(method: string, params: { [string]: any }?): any
@@ -260,51 +260,6 @@ function Runtime:detectGameState(): "edit" | "play"
 		return "edit"
 	end
 	return "play"
-end
-
-function Runtime:getStudioInfo(): { [string]: any }
-	local StudioService = game:GetService("StudioService")
-
-	local userId = 0
-	pcall(function()
-		userId = StudioService:GetUserId()
-	end)
-
-	local placeName = game.Name
-	local creatorName = nil
-	local creatorType = nil
-	local localPath = nil
-
-	if game.PlaceId > 0 then
-		pcall(function()
-			local MarketplaceService = game:GetService("MarketplaceService")
-			local info = MarketplaceService:GetProductInfo(game.PlaceId)
-			if info then
-				if info.Name then
-					placeName = info.Name
-				end
-				if info.Creator then
-					creatorName = info.Creator.Name
-					creatorType = info.Creator.CreatorType
-				end
-			end
-		end)
-	else
-		pcall(function()
-			localPath = script:GetAttribute("LocalPlacePath")
-		end)
-	end
-
-	return {
-		success = true,
-		placeId = game.PlaceId,
-		placeName = placeName,
-		creatorName = creatorName,
-		creatorType = creatorType,
-		gameId = game.GameId,
-		userId = userId,
-		localPath = localPath,
-	}
 end
 
 return Runtime

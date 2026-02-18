@@ -8,6 +8,7 @@ export interface MethodDescriptor {
     required?: string[];
   };
   context?: "edit" | "play" | "both";
+  target?: readonly ("server" | "client")[];
 }
 
 // Studio 的游戏状态

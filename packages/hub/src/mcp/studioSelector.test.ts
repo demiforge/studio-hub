@@ -147,7 +147,7 @@ describe("studioSelector", () => {
       expect(result).toEqual(mockResult);
       expect(global.fetch).toHaveBeenCalledWith(
         "http://localhost:35888/api/studios/studio-1/call",
-        {
+        expect.objectContaining({
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
@@ -155,7 +155,7 @@ describe("studioSelector", () => {
             params: { param1: "value1" },
             timeout: 30,
           }),
-        },
+        }),
       );
     });
 
@@ -231,6 +231,55 @@ describe("studioSelector", () => {
       await expect(
         callStudioMethod("studio-1", "testMethod", {}),
       ).rejects.toThrow("Hub API 调用失败: 500");
+    });
+
+    it("传递 target 参数到请求体", async () => {
+      const mockResult = { success: true, result: { value: 1 } };
+      global.fetch = vi.fn().mockResolvedValue({
+        ok: true,
+        json: async () => mockResult,
+      });
+
+      await callStudioMethod(
+        "studio-1",
+        "execute",
+        { code: "print('hi')" },
+        30,
+        "server",
+      );
+
+      expect(global.fetch).toHaveBeenCalledWith(
+        "http://localhost:35888/api/studios/studio-1/call",
+        expect.objectContaining({
+          body: JSON.stringify({
+            method: "execute",
+            params: { code: "print('hi')" },
+            target: "server",
+            timeout: 30,
+          }),
+        }),
+      );
+    });
+
+    it("target 为 undefined 时不传递", async () => {
+      const mockResult = { success: true, result: {} };
+      global.fetch = vi.fn().mockResolvedValue({
+        ok: true,
+        json: async () => mockResult,
+      });
+
+      await callStudioMethod("studio-1", "testMethod", {});
+
+      expect(global.fetch).toHaveBeenCalledWith(
+        expect.any(String),
+        expect.objectContaining({
+          body: JSON.stringify({
+            method: "testMethod",
+            params: {},
+            timeout: 30,
+          }),
+        }),
+      );
     });
 
     it("返回失败结果时保持原样", async () => {

@@ -12,6 +12,8 @@ export interface PluginManifest {
   readonly dependencies?: readonly string[];
   readonly tools?: readonly PluginToolDef[];
   readonly web?: string;
+  /** Hub 侧实现的插件（无需 Lua 注入到 Studio） */
+  readonly hubSide?: boolean;
 }
 
 /**
@@ -26,6 +28,8 @@ export interface PluginToolDef {
     readonly required?: readonly string[];
   };
   readonly web?: string;
+  readonly context?: "edit" | "play" | "both";
+  readonly target?: readonly ("server" | "client")[];
 }
 
 /**
@@ -50,6 +54,7 @@ export interface PluginLockEntry {
  */
 export interface MarketplaceManifest {
   readonly name: string;
+  readonly description?: string;
   readonly plugins: readonly MarketplacePlugin[];
 }
 

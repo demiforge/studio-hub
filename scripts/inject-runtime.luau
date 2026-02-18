@@ -5,8 +5,8 @@
 
 	Usage: lune run scripts/inject-runtime -- [--port N] <place.rbxl> <runtime.rbxm> [plugin1.rbxm ...]
 
-	The runtime .rbxm is placed as ReplicatedStorage.__HubRuntime__
-	Additional plugin .rbxm files are placed under __HubRuntime__.plugins
+	The runtime .rbxm is placed as ReplicatedStorage[".studio-hub"]
+	Additional plugin .rbxm files are placed under .studio-hub.plugins
 ]]
 
 local roblox = require("@lune/roblox")
@@ -90,25 +90,25 @@ if not replicatedStorage then
 	process.exit(1)
 end
 
--- Remove existing __HubRuntime__ if present
+-- Remove existing .studio-hub if present
 for _, child in replicatedStorage:GetChildren() do
-	if child.Name == "__HubRuntime__" then
+	if child.Name == ".studio-hub" then
 		child.Parent = nil
 		break
 	end
 end
 
 -- Insert runtime into ReplicatedStorage
-runtimeRoot.Name = "__HubRuntime__"
+runtimeRoot.Name = ".studio-hub"
 runtimeRoot.Parent = replicatedStorage
 
--- Set attributes on __HubRuntime__
+-- Set attributes on .studio-hub
 runtimeRoot:SetAttribute("LocalPlacePath", placePath)
 if hubPort then
 	runtimeRoot:SetAttribute("HubPort", hubPort)
 end
 
--- Create or find plugins folder under __HubRuntime__
+-- Create or find plugins folder under .studio-hub
 local pluginsFolder = nil
 for _, child in runtimeRoot:GetChildren() do
 	if child.Name == "plugins" then
@@ -140,7 +140,7 @@ end
 local outputData = roblox.serializePlace(place)
 fs.writeFile(placePath, outputData)
 
-print("OK: Injected __HubRuntime__ into " .. placePath)
+print("OK: Injected .studio-hub into " .. placePath)
 if #pluginRbxmPaths > 0 then
 	print("  Plugins injected: " .. #pluginRbxmPaths)
 end

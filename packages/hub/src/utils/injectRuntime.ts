@@ -3,6 +3,7 @@ import fs from "fs";
 import os from "os";
 import { fileURLToPath } from "url";
 import { getPluginsDir } from "../hub/hubPaths.js";
+import { findProjectPluginsDir } from "../hub/pluginDiscovery.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -70,14 +71,43 @@ export interface InjectOptions {
 }
 
 /**
- * Collect plugin dirs from a parent directory (each subdir with default.project.json)
+ * 读取插件目录中的插件名（从 .studio-hub-plugin/plugin.json 的 name 字段）
+ * 回退使用 path.basename(dir)
  */
-function collectPluginDirsFrom(parentDir: string): string[] {
-  if (!fs.existsSync(parentDir)) return [];
+function readPluginName(pluginDir: string): string {
+  const manifestPath = path.join(
+    pluginDir,
+    ".studio-hub-plugin",
+    "plugin.json",
+  );
+  try {
+    if (fs.existsSync(manifestPath)) {
+      const raw = fs.readFileSync(manifestPath, "utf-8");
+      const manifest = JSON.parse(raw) as { name?: string };
+      if (manifest.name) return manifest.name;
+    }
+  } catch {
+    // fall through to basename
+  }
+  return path.basename(pluginDir);
+}
+
+/**
+ * 收集目录下的插件，按插件名去重到 pluginMap
+ * 后者覆盖前者
+ */
+function collectPluginDirsToMap(
+  parentDir: string,
+  pluginMap: Map<string, string>,
+): void {
+  if (!fs.existsSync(parentDir)) return;
   const entries = fs.readdirSync(parentDir, { withFileTypes: true });
-  return entries
-    .filter((e) => e.isDirectory())
-    .map((e) => path.join(parentDir, e.name));
+  for (const entry of entries) {
+    if (!entry.isDirectory()) continue;
+    const dirPath = path.join(parentDir, entry.name);
+    const pluginName = readPluginName(dirPath);
+    pluginMap.set(pluginName, dirPath);
+  }
 }
 
 /**
@@ -118,27 +148,33 @@ export async function injectRuntime(
     throw new Error(`Runtime 编译失败: ${stderr}`);
   }
 
-  // 2. Collect all plugin directories
-  const pluginDirsToCompile: string[] = [];
+  // 2. Collect all plugin directories (按插件名去重，后者覆盖前者)
+  const pluginMap = new Map<string, string>();
 
-  // 2a. Standard plugins from hub config
-  const pluginsDir = getPluginsDir();
-  pluginDirsToCompile.push(...collectPluginDirsFrom(pluginsDir));
+  // 2a. Global plugins from hub home（最低优先级）
+  collectPluginDirsToMap(getPluginsDir(), pluginMap);
 
-  // 2b. Extra plugin dirs from --plugin-dir
+  // 2b. Project-level plugins（向上查找 .studio-hub/plugins/）
+  const projectPluginsDir = findProjectPluginsDir(path.dirname(placePath));
+  if (projectPluginsDir) {
+    collectPluginDirsToMap(projectPluginsDir, pluginMap);
+  }
+
+  // 2c. Extra plugin dirs from --plugin-dir（最高优先级）
   for (const extraDir of options?.extraPluginDirs ?? []) {
     if (isPluginDir(extraDir)) {
       // Single plugin directory
-      pluginDirsToCompile.push(extraDir);
+      const pluginName = readPluginName(extraDir);
+      pluginMap.set(pluginName, extraDir);
     } else {
       // Parent directory containing multiple plugins
-      pluginDirsToCompile.push(...collectPluginDirsFrom(extraDir));
+      collectPluginDirsToMap(extraDir, pluginMap);
     }
   }
 
-  // 2c. Build each plugin
+  // 2d. Build each plugin (hubSide 插件无 default.project.json，跳过编译)
   const pluginRbxms: string[] = [];
-  for (const pluginDir of pluginDirsToCompile) {
+  for (const pluginDir of pluginMap.values()) {
     try {
       const rbxm = await buildPluginRbxm(pluginDir, execFileSync);
       if (rbxm) pluginRbxms.push(rbxm);

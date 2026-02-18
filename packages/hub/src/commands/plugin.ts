@@ -14,7 +14,11 @@ import type { PluginManifest, PluginLockEntry } from "../hub/pluginTypes.js";
  * 读取指定目录下的 plugin.json
  */
 function readPluginManifest(pluginDir: string): PluginManifest | null {
-  const manifestPath = path.join(pluginDir, "plugin.json");
+  const manifestPath = path.join(
+    pluginDir,
+    ".studio-hub-plugin",
+    "plugin.json",
+  );
   if (!fs.existsSync(manifestPath)) return null;
 
   try {

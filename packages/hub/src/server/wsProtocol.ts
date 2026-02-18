@@ -54,6 +54,7 @@ export interface CommandMessage {
   id: string;
   method: string;
   params: Record<string, unknown>;
+  target?: "server" | "client";
 }
 
 export interface SubscribeMessage {

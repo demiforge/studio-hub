@@ -12,7 +12,53 @@ return function(runtime)
 			type = "object",
 			properties = {},
 		},
+		context = "both",
 	}, function(_params)
-		return runtime:getStudioInfo()
+		local StudioService = game:GetService("StudioService")
+
+		local userId = 0
+		pcall(function()
+			userId = StudioService:GetUserId()
+		end)
+
+		local placeName = game.Name
+		local creatorName = nil
+		local creatorType = nil
+		local localPath = nil
+
+		if game.PlaceId > 0 then
+			pcall(function()
+				local MarketplaceService = game:GetService("MarketplaceService")
+				local info = MarketplaceService:GetProductInfo(game.PlaceId)
+				if info then
+					if info.Name then
+						placeName = info.Name
+					end
+					if info.Creator then
+						creatorName = info.Creator.Name
+						creatorType = info.Creator.CreatorType
+					end
+				end
+			end)
+		else
+			-- Local file: read injected path attribute from runtime module
+			local runtimeModule = game:GetService("ReplicatedStorage"):FindFirstChild(".studio-hub")
+			if runtimeModule then
+				pcall(function()
+					localPath = runtimeModule:GetAttribute("LocalPlacePath")
+				end)
+			end
+		end
+
+		return {
+			success = true,
+			placeId = game.PlaceId,
+			placeName = placeName,
+			creatorName = creatorName,
+			creatorType = creatorType,
+			gameId = game.GameId,
+			userId = userId,
+			localPath = localPath,
+		}
 	end)
 end

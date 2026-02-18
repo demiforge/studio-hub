@@ -105,9 +105,11 @@ describe("hubConfig", () => {
   describe("checkDependencies", () => {
     it("应当检测已安装的插件", () => {
       const pluginsDir = path.join(tmpDir, "plugins");
-      fs.mkdirSync(path.join(pluginsDir, "execute"), { recursive: true });
+      fs.mkdirSync(path.join(pluginsDir, "execute", ".studio-hub-plugin"), {
+        recursive: true,
+      });
       fs.writeFileSync(
-        path.join(pluginsDir, "execute", "plugin.json"),
+        path.join(pluginsDir, "execute", ".studio-hub-plugin", "plugin.json"),
         JSON.stringify({ name: "execute", version: "1.0.0" }),
       );
 
@@ -143,6 +145,31 @@ describe("hubConfig", () => {
         path.join(tmpDir, "nonexistent"),
       );
       expect(result.missing).toEqual(["execute"]);
+      expect(result.installed).toEqual([]);
+    });
+
+    it("应当支持 owner/repo 格式的依赖名", () => {
+      const pluginsDir = path.join(tmpDir, "plugins");
+      // 目录名是 repo 部分（不含 owner/）
+      fs.mkdirSync(path.join(pluginsDir, "my-plugin", ".studio-hub-plugin"), {
+        recursive: true,
+      });
+      fs.writeFileSync(
+        path.join(pluginsDir, "my-plugin", ".studio-hub-plugin", "plugin.json"),
+        JSON.stringify({ name: "my-plugin", version: "1.0.0" }),
+      );
+
+      const result = checkDependencies(["demiforge/my-plugin"], pluginsDir);
+      expect(result.installed).toEqual(["demiforge/my-plugin"]);
+      expect(result.missing).toEqual([]);
+    });
+
+    it("owner/repo 格式未安装时报告 missing", () => {
+      const pluginsDir = path.join(tmpDir, "plugins");
+      fs.mkdirSync(pluginsDir, { recursive: true });
+
+      const result = checkDependencies(["demiforge/not-installed"], pluginsDir);
+      expect(result.missing).toEqual(["demiforge/not-installed"]);
       expect(result.installed).toEqual([]);
     });
   });

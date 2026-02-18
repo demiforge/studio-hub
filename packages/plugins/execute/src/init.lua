@@ -2,33 +2,31 @@
 --[[
 	Execute Builtin Plugin
 	Executes Lua code in Roblox Studio.
-	Supports three modes: eval (direct loadstring), run (server-side via StudioTestService), play (full client+server test).
+	- edit mode: loadstring (direct execution)
+	- play mode: script injection (server or client, determined by context.target)
 ]]
 
 return function(runtime)
 	runtime:registerHandler({
 		name = "execute",
-		description = "Execute Lua code in Roblox Studio. Supports three modes: eval (direct loadstring), run (server-side via StudioTestService), play (full client+server test).",
+		description = "Execute Lua code in Roblox Studio. Auto-adapts: edit mode uses loadstring, play mode uses script injection.",
 		inputSchema = {
 			type = "object",
 			properties = {
-				code = { type = "string", description = "Lua source code to execute" },
-				mode = {
-					type = "string",
-					enum = { "eval", "run", "play" },
-					description = "Execution mode. eval: direct loadstring, run: server test via StudioTestService, play: full Play mode test",
-				},
-				timeout = { type = "number", description = "Execution timeout in seconds", default = 30 },
+				code = { type = "string", description = "Lua source code to execute", ["x-file"] = true },
 			},
 			required = { "code" },
 		},
-	}, function(params)
+		context = "both",
+	}, function(params, context)
 		local HttpService = game:GetService("HttpService")
 		local LogService = game:GetService("LogService")
 
 		local code = params.code :: string
-		local mode = params.mode or "eval" :: string
-		local timeout = params.timeout or 30
+		-- Escape % in code for gsub replacement (% is special in Lua replacement strings)
+		local codeForGsub = code:gsub("%%", "%%%%")
+		local gameStateCtx = (context and context.gameState) or "edit"
+		local target = context and context.target
 		local debugMode = runtime.debugMode
 
 		local function debugPrint(...)
@@ -37,7 +35,7 @@ return function(runtime)
 			end
 		end
 
-		debugPrint("Executing code, mode:", mode)
+		debugPrint("Executing code, gameState:", gameStateCtx, "target:", tostring(target))
 
 		local result = {
 			success = false,
@@ -46,7 +44,7 @@ return function(runtime)
 			errors = {},
 		}
 
-		if mode == "eval" then
+		if gameStateCtx == "edit" then
 			-- Direct execution via loadstring
 			local MAX_LOGS = 1000
 			local logs: { string } = {}
@@ -88,10 +86,8 @@ return function(runtime)
 			else
 				result.errors.server = tostring(execResult)
 			end
-
-		elseif mode == "run" or mode == "play" then
-			-- Execution via StudioTestService
-			local StudioTestService = game:GetService("StudioTestService")
+		else
+			-- play mode: script injection via StudioTestService-like approach
 			local ServerScriptService = game:GetService("ServerScriptService")
 			local StarterPlayer = game:GetService("StarterPlayer")
 			local StarterPlayerScripts = StarterPlayer:FindFirstChild("StarterPlayerScripts")
@@ -100,107 +96,58 @@ return function(runtime)
 			local serverTemplate = script:FindFirstChild("server-runner")
 			local clientTemplate = script:FindFirstChild("client-runner")
 
-			if not serverTemplate then
-				result.errors.server = "Server template not found"
-				return result
-			end
+			local effectiveTarget = target or "server"
 
-			local serverScriptSource = serverTemplate.Source
-				:gsub("{{CODE}}", code)
-				:gsub("{{DEBUG}}", tostring(debugMode))
-				:gsub("{{MODE}}", mode)
-				:gsub("{{TIMEOUT}}", tostring(timeout))
+			if effectiveTarget == "client" then
+				-- Client-side injection
+				if not StarterPlayerScripts or not clientTemplate then
+					result.errors.server = "Client template or StarterPlayerScripts not found"
+					return result
+				end
 
-			-- Cleanup any existing test scripts
-			local existingServer = ServerScriptService:FindFirstChild("StudioHubTestRunner")
-			if existingServer then
-				existingServer:Destroy()
-			end
-
-			local existingClient = StarterPlayerScripts and StarterPlayerScripts:FindFirstChild("StudioHubTestRunner")
-			if existingClient then
-				existingClient:Destroy()
-			end
-
-			-- Create server script
-			local serverScript = Instance.new("Script")
-			serverScript.Name = "StudioHubTestRunner"
-			serverScript.Source = serverScriptSource
-			serverScript.Parent = ServerScriptService
-
-			-- For play mode, also create client script
-			if mode == "play" and StarterPlayerScripts and clientTemplate then
 				local clientScriptSource = clientTemplate.Source
-					:gsub("{{CODE}}", code)
+					:gsub("{{CODE}}", codeForGsub)
 					:gsub("{{DEBUG}}", tostring(debugMode))
-					:gsub("{{TIMEOUT}}", tostring(timeout))
+					:gsub("{{TIMEOUT}}", "30")
+
+				-- Cleanup existing
+				local existing = StarterPlayerScripts:FindFirstChild("StudioHubTestRunner")
+				if existing then existing:Destroy() end
+
 				local clientScript = Instance.new("LocalScript")
 				clientScript.Name = "StudioHubTestRunner"
 				clientScript.Source = clientScriptSource
 				clientScript.Parent = StarterPlayerScripts
 
-				debugPrint("Test scripts created in ServerScriptService and StarterPlayerScripts")
-			else
-				debugPrint("Test script created in ServerScriptService")
-			end
-
-			-- Capture logs during execution
-			local capturedLogs: { string } = {}
-			local MAX_LOGS = 1000
-
-			local logConnection = LogService.MessageOut:Connect(function(msg: string, msgType: Enum.MessageType)
-				table.insert(capturedLogs, msg)
-				if #capturedLogs > MAX_LOGS then
-					table.remove(capturedLogs, 1)
-				end
-			end)
-
-			local success, execResult = pcall(function()
-				if mode == "run" then
-					debugPrint("Calling ExecuteRunModeAsync...")
-					return StudioTestService:ExecuteRunModeAsync("")
-				else
-					debugPrint("Calling ExecutePlayModeAsync...")
-					return StudioTestService:ExecutePlayModeAsync("")
-				end
-			end)
-
-			logConnection:Disconnect()
-
-			-- Cleanup test scripts
-			local scriptToClean = ServerScriptService:FindFirstChild("StudioHubTestRunner")
-			if scriptToClean then
-				scriptToClean:Destroy()
-			end
-
-			local clientToClean = StarterPlayerScripts and StarterPlayerScripts:FindFirstChild("StudioHubTestRunner")
-			if clientToClean then
-				clientToClean:Destroy()
-			end
-
-			result.logs.server = capturedLogs
-
-			if success then
+				debugPrint("Client script injected")
 				result.success = true
-				if execResult then
-					local decodeSuccess, decoded = pcall(function()
-						return HttpService:JSONDecode(execResult)
-					end)
-					if decodeSuccess and decoded then
-						result.success = decoded.success ~= false
-						result.result = decoded.result
-						if decoded.error then
-							result.errors.server = decoded.error
-						end
-					else
-						result.result = execResult
-					end
-				end
+				result.result = "Client script injected"
 			else
-				result.errors.server = tostring(execResult)
+				-- Server-side injection
+				if not serverTemplate then
+					result.errors.server = "Server template not found"
+					return result
+				end
+
+				local serverScriptSource = serverTemplate.Source
+					:gsub("{{CODE}}", codeForGsub)
+					:gsub("{{DEBUG}}", tostring(debugMode))
+					:gsub("{{MODE}}", "run")
+					:gsub("{{TIMEOUT}}", "30")
+
+				-- Cleanup existing
+				local existing = ServerScriptService:FindFirstChild("StudioHubTestRunner")
+				if existing then existing:Destroy() end
+
+				local serverScript = Instance.new("Script")
+				serverScript.Name = "StudioHubTestRunner"
+				serverScript.Source = serverScriptSource
+				serverScript.Parent = ServerScriptService
+
+				debugPrint("Server script injected")
+				result.success = true
+				result.result = "Server script injected"
 			end
-		else
-			result.errors.server = "Unknown mode: " .. tostring(mode)
 		end
 
 		debugPrint("Execution finished, success:", result.success)

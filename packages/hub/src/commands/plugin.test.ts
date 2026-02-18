@@ -113,13 +113,14 @@ describe("plugin commands", () => {
 
       // Mock plugin.json reading
       mockFs.existsSync = vi.fn().mockImplementation((p: string) => {
-        if (p === path.join(mockTempDir, "plugin.json")) return true;
+        if (p === path.join(mockTempDir, ".studio-hub-plugin", "plugin.json"))
+          return true;
         if (p === mockTempDir) return true; // temp dir exists for cleanup check
         return false;
       });
 
       mockFs.readFileSync = vi.fn().mockImplementation((p: string) => {
-        if (p === path.join(mockTempDir, "plugin.json")) {
+        if (p === path.join(mockTempDir, ".studio-hub-plugin", "plugin.json")) {
           return JSON.stringify(mockManifest);
         }
         return "";
@@ -189,12 +190,13 @@ describe("plugin commands", () => {
 
       // Mock plugin.json reading
       mockFs.existsSync = vi.fn().mockImplementation((p: string) => {
-        if (p === path.join(mockTempDir, "plugin.json")) return true;
+        if (p === path.join(mockTempDir, ".studio-hub-plugin", "plugin.json"))
+          return true;
         return false;
       });
 
       mockFs.readFileSync = vi.fn().mockImplementation((p: string) => {
-        if (p === path.join(mockTempDir, "plugin.json")) {
+        if (p === path.join(mockTempDir, ".studio-hub-plugin", "plugin.json")) {
           return JSON.stringify(mockManifest);
         }
         return "";
@@ -285,7 +287,8 @@ describe("plugin commands", () => {
 
       // Mock plugin.json reading
       mockFs.existsSync = vi.fn().mockImplementation((p: string) => {
-        if (p === path.join(mockTempDir, "plugin.json")) return true;
+        if (p === path.join(mockTempDir, ".studio-hub-plugin", "plugin.json"))
+          return true;
         if (p === path.join(mockPluginsDir, "test-plugin")) return true; // existing install
         return false;
       });
@@ -340,7 +343,10 @@ describe("plugin commands", () => {
       // Mock plugin.json in local path
       mockFs.existsSync = vi.fn().mockImplementation((p: string) => {
         if (p === localPluginDir) return true;
-        if (p === path.join(localPluginDir, "plugin.json")) return true;
+        if (
+          p === path.join(localPluginDir, ".studio-hub-plugin", "plugin.json")
+        )
+          return true;
         return false;
       });
 
@@ -373,7 +379,8 @@ describe("plugin commands", () => {
 
       // Mock existsSync to return false for temp dir on cleanup check
       mockFs.existsSync = vi.fn().mockImplementation((p: string) => {
-        if (p === path.join(mockTempDir, "plugin.json")) return true;
+        if (p === path.join(mockTempDir, ".studio-hub-plugin", "plugin.json"))
+          return true;
         if (p === mockTempDir) return false; // temp dir doesn't exist
         return false;
       });
@@ -700,7 +707,8 @@ describe("plugin commands", () => {
       vi.mocked(execFileSync).mockReturnValue(Buffer.from(""));
 
       mockFs.existsSync = vi.fn().mockImplementation((p: string) => {
-        if (p === path.join(mockTempDir, "plugin.json")) return true;
+        if (p === path.join(mockTempDir, ".studio-hub-plugin", "plugin.json"))
+          return true;
         return false;
       });
 
@@ -766,7 +774,8 @@ describe("plugin commands", () => {
       vi.mocked(execFileSync).mockReturnValue(Buffer.from(""));
 
       mockFs.existsSync = vi.fn().mockImplementation((p: string) => {
-        if (p === path.join(mockTempDir, "plugin.json")) return true;
+        if (p === path.join(mockTempDir, ".studio-hub-plugin", "plugin.json"))
+          return true;
         return false;
       });
 
@@ -835,7 +844,8 @@ describe("plugin commands", () => {
       });
 
       mockFs.existsSync = vi.fn().mockImplementation((p: string) => {
-        if (p === path.join(mockTempDir, "plugin.json")) return true;
+        if (p === path.join(mockTempDir, ".studio-hub-plugin", "plugin.json"))
+          return true;
         return false;
       });
 
@@ -891,7 +901,9 @@ describe("plugin commands", () => {
       vi.mocked(execFileSync).mockReturnValue(Buffer.from(""));
 
       mockFs.existsSync = vi.fn().mockImplementation((p: string) => {
-        return p === path.join(mockTempDir, "plugin.json");
+        return (
+          p === path.join(mockTempDir, ".studio-hub-plugin", "plugin.json")
+        );
       });
 
       // Return invalid JSON
@@ -961,7 +973,8 @@ describe("plugin commands", () => {
       vi.mocked(execFileSync).mockReturnValue(Buffer.from(""));
 
       mockFs.existsSync = vi.fn().mockImplementation((p: string) => {
-        if (p === path.join(mockTempDir, "plugin.json")) return true;
+        if (p === path.join(mockTempDir, ".studio-hub-plugin", "plugin.json"))
+          return true;
         if (p === mockTempDir) return true;
         return false;
       });
@@ -973,15 +986,23 @@ describe("plugin commands", () => {
       // Mock readdirSync to return different content based on directory
       mockFs.readdirSync = vi.fn().mockImplementation((dirPath: string) => {
         if (dirPath === mockTempDir) {
-          // Root directory has .git, plugin.json, and src
+          // Root directory has .git, .studio-hub-plugin, and src
           return [
             { name: ".git", isDirectory: () => true, isFile: () => false },
+            {
+              name: ".studio-hub-plugin",
+              isDirectory: () => true,
+              isFile: () => false,
+            },
+            { name: "src", isDirectory: () => true, isFile: () => false },
+          ] as fs.Dirent[];
+        } else if (dirPath === path.join(mockTempDir, ".studio-hub-plugin")) {
+          return [
             {
               name: "plugin.json",
               isDirectory: () => false,
               isFile: () => true,
             },
-            { name: "src", isDirectory: () => true, isFile: () => false },
           ] as fs.Dirent[];
         } else {
           // Subdirectories are empty to prevent infinite recursion
@@ -1000,10 +1021,15 @@ describe("plugin commands", () => {
         path.join(mockTempDir, ".git"),
       );
 
-      // Verify other files were copied
+      // Verify .studio-hub-plugin/plugin.json was copied
       expect(mockFs.copyFileSync).toHaveBeenCalledWith(
-        path.join(mockTempDir, "plugin.json"),
-        path.join(mockPluginsDir, "test-plugin", "plugin.json"),
+        path.join(mockTempDir, ".studio-hub-plugin", "plugin.json"),
+        path.join(
+          mockPluginsDir,
+          "test-plugin",
+          ".studio-hub-plugin",
+          "plugin.json",
+        ),
       );
 
       // Verify src directory was processed (readdirSync called on it)

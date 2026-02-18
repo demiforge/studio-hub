@@ -1,9 +1,7 @@
-const PORT = parseInt(process.env.STUDIO_HUB_PORT || "35888", 10);
-
 interface StudioEntry {
   readonly id: string;
   readonly placeName: string;
-  readonly type: "place" | "local";
+  readonly type: "place" | "local" | "path";
   readonly placeId?: number;
 }
 
@@ -12,10 +10,11 @@ interface StudioListResponse {
 }
 
 /**
- * Hub HTTP API URL
+ * Hub HTTP API URL（每次调用时动态读取环境变量）
  */
 export function getHubBaseUrl(): string {
-  return `http://localhost:${PORT}`;
+  const port = parseInt(process.env.STUDIO_HUB_PORT || "35888", 10);
+  return `http://localhost:${port}`;
 }
 
 /**
@@ -23,16 +22,23 @@ export function getHubBaseUrl(): string {
  */
 async function fetchStudios(): Promise<readonly StudioEntry[]> {
   const url = `${getHubBaseUrl()}/api/studios`;
-  const response = await fetch(url);
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 10_000);
 
-  if (!response.ok) {
-    throw new Error(
-      `Hub API 请求失败: ${response.status} ${response.statusText}`,
-    );
+  try {
+    const response = await fetch(url, { signal: controller.signal });
+
+    if (!response.ok) {
+      throw new Error(
+        `Hub API 请求失败: ${response.status} ${response.statusText}`,
+      );
+    }
+
+    const data = (await response.json()) as StudioListResponse;
+    return data.studios;
+  } finally {
+    clearTimeout(timer);
   }
-
-  const data = (await response.json()) as StudioListResponse;
-  return data.studios;
 }
 
 /**
@@ -87,29 +93,38 @@ export async function callStudioMethod(
   method: string,
   params: Record<string, unknown>,
   timeout = 30,
+  target?: string,
 ): Promise<{
   success: boolean;
   result?: unknown;
   error?: string;
 }> {
   const url = `${getHubBaseUrl()}/api/studios/${encodeURIComponent(studioId)}/call`;
-  const response = await fetch(url, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ method, params, timeout }),
-  });
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), (timeout + 5) * 1000);
 
-  if (!response.ok) {
-    const body = await response.json().catch(() => ({}));
-    throw new Error(
-      (body as { error?: string }).error ??
-        `Hub API 调用失败: ${response.status}`,
-    );
+  try {
+    const response = await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ method, params, target, timeout }),
+      signal: controller.signal,
+    });
+
+    if (!response.ok) {
+      const body = await response.json().catch(() => ({}));
+      throw new Error(
+        (body as { error?: string }).error ??
+          `Hub API 调用失败: ${response.status}`,
+      );
+    }
+
+    return (await response.json()) as {
+      success: boolean;
+      result?: unknown;
+      error?: string;
+    };
+  } finally {
+    clearTimeout(timer);
   }
-
-  return (await response.json()) as {
-    success: boolean;
-    result?: unknown;
-    error?: string;
-  };
 }

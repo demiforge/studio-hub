@@ -130,15 +130,17 @@ if isPlayMode and clientResultEvent then
 	
 	clientResultEvent.OnServerEvent:Connect(function(player, clientData)
 		debugPrint("Received client result from:", player.Name)
-		
-		if clientData then
+
+		if typeof(clientData) ~= "table" then return end
+
+		if clientData.result ~= nil then
 			finalResult.result.client = clientData.result
-			if clientData.error then
-				finalResult.errors.client = clientData.error
-				finalResult.success = false
-			end
 		end
-		
+		if typeof(clientData.error) == "string" then
+			finalResult.errors.client = clientData.error
+			finalResult.success = false
+		end
+
 		clientCompleted = true
 	end)
 	

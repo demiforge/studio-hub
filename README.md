@@ -167,7 +167,7 @@ studio-hub plugin list
 
 ```
 已安装的插件:
-  execute       0.1.0  Execute Lua code in Roblox Studio
+  execute       0.2.0  Execute Lua code in Roblox Studio
   get-studio-info 0.1.0  Get current Studio environment information
 ```
 
@@ -201,7 +201,7 @@ studio-hub open MyGame.rbxl
 这个命令会：
 
 1. 将 Runtime + 已安装插件编译为 .rbxm
-2. 注入到 place 文件的 `ReplicatedStorage.__HubRuntime__`
+2. 注入到 place 文件的 `ReplicatedStorage[".studio-hub"]`
 3. 打开 Roblox Studio
 
 Studio 启动后，Plugin 会自动通过 WebSocket 连接到 Hub。在 Studio 中点击顶栏 **"Hub"** 按钮可以看到连接状态。
@@ -522,7 +522,7 @@ curl http://localhost:35888/api/status
 
 ```json
 {
-  "version": "0.4.0",
+  "version": "0.4.1",
   "uptime": 3600.5,
   "installedAsService": false,
   "serviceRunning": true,
@@ -766,7 +766,7 @@ Hub 内置 MCP（Model Context Protocol）Server，可以让 Claude Code 等 AI 
 ```json
 {
   "name": "studio-hub",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "mcp": {
     "command": "studio-hub",
     "args": ["mcp"]
@@ -960,6 +960,24 @@ startGame 的启动模式决定可用的 target：
 
 如果在错误的状态或 target 下调用工具，Hub 返回明确的错误提示。
 
+### Hub 侧插件
+
+部分插件的逻辑完全在 Hub（TypeScript）侧实现，不需要注入 Lua 代码到 Studio。这类插件在 `plugin.json` 中声明 `"hubSide": true`：
+
+```json
+{
+  "name": "game-control",
+  "version": "1.0.0",
+  "hubSide": true,
+  "tools": [...]
+}
+```
+
+Hub 侧插件的特点：
+- 无 `default.project.json`，不需要 Rojo 编译
+- 工具调用由 Hub 直接处理（通过 `hubMethods`），不转发给 Studio
+- inject-runtime 时自动跳过编译（无 `default.project.json` 不视为错误）
+
 ### 插件结构
 
 一个 Hub 插件的目录结构：
@@ -1100,7 +1118,6 @@ return function(runtime)
         -- 调用 execute 插件
         local result = runtime:call("execute", {
             code = "return workspace:GetChildren()",
-            mode = "eval",
         })
         return result
     end)
@@ -1344,6 +1361,8 @@ Marketplace 是一个 Git 仓库，通过 `.studio-hub-plugin/marketplace.json` 
 
 一个仓库可以同时是插件和市场（两个文件都有）。
 
+> **回退查找**：如果 `.studio-hub-plugin/marketplace.json` 不存在，Hub 会尝试读取仓库根目录下的 `marketplace.json` 作为回退。
+
 ### marketplace.json 格式
 
 ```json
@@ -1443,7 +1462,7 @@ Studio Plugin 通过 WebSocket 与 Hub 通信。协议基于 JSON 消息。
 | 类型 | 用途 | 关键字段 |
 |------|------|---------|
 | `welcome` | 握手确认 | `studioId` |
-| `command` | 方法调用 | `id`, `method`, `params` |
+| `command` | 方法调用 | `id`, `method`, `params`, `target` |
 | `subscribe` | 订阅事件 | `event` |
 | `unsubscribe` | 取消订阅 | `event` |
 | `ping` | 心跳请求 | — |
@@ -1571,6 +1590,8 @@ studio-hub/
 │   │   │   │   └── wsProtocol.ts     # 协议定义
 │   │   │   ├── hub/
 │   │   │   │   ├── StudioManager.ts  # Studio 实例管理
+│   │   │   │   ├── hubConfig.ts      # hub.json 配置加载
+│   │   │   │   ├── hubMethods.ts     # Hub 侧方法实现
 │   │   │   │   ├── hubPaths.ts       # 目录路径
 │   │   │   │   ├── lockFile.ts       # 插件锁文件
 │   │   │   │   ├── pluginDiscovery.ts # 插件发现
@@ -1593,11 +1614,14 @@ studio-hub/
 │   │   │   │   └── plugin.json
 │   │   │   ├── default.project.json
 │   │   │   └── src/
-│   │   └── get-studio-info/
-│   │       ├── .studio-hub-plugin/
-│   │       │   └── plugin.json
-│   │       ├── default.project.json
-│   │       └── src/
+│   │   ├── get-studio-info/
+│   │   │   ├── .studio-hub-plugin/
+│   │   │   │   └── plugin.json
+│   │   │   ├── default.project.json
+│   │   │   └── src/
+│   │   └── game-control/            # Hub 侧插件（hubSide: true）
+│   │       └── .studio-hub-plugin/
+│   │           └── plugin.json
 │   └── mock-studio/          # Lune 模拟 Studio（集成测试）
 ├── scripts/
 │   └── inject-runtime.luau   # Runtime 注入脚本（Lune）

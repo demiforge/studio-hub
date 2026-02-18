@@ -29,7 +29,7 @@ vi.mock("./studioSelector.js");
 // 导入 mocked 模块
 import { Server } from "@modelcontextprotocol/sdk/server/index.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
-import { discoverPluginTools } from "../hub/pluginDiscovery.js";
+import { discoverPluginToolsMultiLevel } from "../hub/pluginDiscovery.js";
 import { selectStudio, callStudioMethod } from "./studioSelector.js";
 
 // 辅助函数：从 mock 调用中获取注册的 handlers
@@ -69,7 +69,7 @@ describe("mcpServer", () => {
     vi.clearAllMocks();
 
     // 配置 mocked 函数默认值
-    vi.mocked(discoverPluginTools).mockReturnValue([]);
+    vi.mocked(discoverPluginToolsMultiLevel).mockReturnValue([]);
     vi.mocked(selectStudio).mockResolvedValue("test-studio-id");
     vi.mocked(callStudioMethod).mockResolvedValue({
       success: true,
@@ -131,7 +131,7 @@ describe("mcpServer", () => {
       await startMcpServer({ pluginTools: mockTools });
 
       // 不应调用 discoverPluginTools
-      expect(discoverPluginTools).not.toHaveBeenCalled();
+      expect(discoverPluginToolsMultiLevel).not.toHaveBeenCalled();
 
       // 验证 ListTools handler 返回了传入的 tools
       const { listToolsHandler } = getHandlers();
@@ -174,11 +174,11 @@ describe("mcpServer", () => {
           },
         },
       ];
-      vi.mocked(discoverPluginTools).mockReturnValue(mockTools);
+      vi.mocked(discoverPluginToolsMultiLevel).mockReturnValue(mockTools);
 
       await startMcpServer();
 
-      expect(discoverPluginTools).toHaveBeenCalled();
+      expect(discoverPluginToolsMultiLevel).toHaveBeenCalled();
     });
   });
 
@@ -248,6 +248,75 @@ describe("mcpServer", () => {
             },
           ],
         });
+      }
+    });
+
+    it("有 target 字段的工具应在 inputSchema 中注入 _target 参数", async () => {
+      vi.resetModules();
+      const { startMcpServer } = await import("./mcpServer.js");
+      const mockTools: PluginToolDef[] = [
+        {
+          name: "execute",
+          description: "Execute code",
+          target: ["server", "client"],
+          inputSchema: {
+            type: "object",
+            properties: { code: { type: "string" } },
+            required: ["code"],
+          },
+        },
+      ];
+
+      await startMcpServer({ pluginTools: mockTools });
+
+      const { listToolsHandler } = getHandlers();
+      expect(listToolsHandler).not.toBeNull();
+      if (listToolsHandler) {
+        const result = await listToolsHandler({});
+        const tools = (
+          result as {
+            tools: Array<{
+              inputSchema: { properties: Record<string, unknown> };
+            }>;
+          }
+        ).tools;
+        expect(tools[0].inputSchema.properties._target).toEqual({
+          type: "string",
+          enum: ["server", "client"],
+          description:
+            "执行目标（server 或 client），play 模式下用于指定脚本注入位置",
+        });
+      }
+    });
+
+    it("无 target 字段的工具不应有 _target 参数", async () => {
+      vi.resetModules();
+      const { startMcpServer } = await import("./mcpServer.js");
+      const mockTools: PluginToolDef[] = [
+        {
+          name: "getInfo",
+          description: "Get info",
+          inputSchema: {
+            type: "object",
+            properties: {},
+          },
+        },
+      ];
+
+      await startMcpServer({ pluginTools: mockTools });
+
+      const { listToolsHandler } = getHandlers();
+      expect(listToolsHandler).not.toBeNull();
+      if (listToolsHandler) {
+        const result = await listToolsHandler({});
+        const tools = (
+          result as {
+            tools: Array<{
+              inputSchema: { properties: Record<string, unknown> };
+            }>;
+          }
+        ).tools;
+        expect(tools[0].inputSchema.properties._target).toBeUndefined();
       }
     });
 
@@ -369,10 +438,16 @@ describe("mcpServer", () => {
           },
         });
 
-        expect(callStudioMethod).toHaveBeenCalledWith("studio-123", "myTool", {
-          param1: "value1",
-          param2: 42,
-        });
+        expect(callStudioMethod).toHaveBeenCalledWith(
+          "studio-123",
+          "myTool",
+          {
+            param1: "value1",
+            param2: 42,
+          },
+          30,
+          undefined,
+        );
       }
     });
 
@@ -508,6 +583,61 @@ describe("mcpServer", () => {
       }
     });
 
+    it("应透传 _target 给 callStudioMethod", async () => {
+      vi.mocked(selectStudio).mockResolvedValue("studio-1");
+      vi.mocked(callStudioMethod).mockResolvedValue({
+        success: true,
+        result: "ok",
+      });
+
+      const { callToolHandler } = getHandlers();
+      if (callToolHandler) {
+        await callToolHandler({
+          params: {
+            name: "execute",
+            arguments: {
+              _studioId: "studio-1",
+              _target: "server",
+              code: "return 1",
+            },
+          },
+        });
+
+        expect(callStudioMethod).toHaveBeenCalledWith(
+          "studio-1",
+          "execute",
+          { code: "return 1" },
+          30,
+          "server",
+        );
+      }
+    });
+
+    it("应在 _target 为非字符串时传 undefined", async () => {
+      vi.mocked(callStudioMethod).mockResolvedValue({
+        success: true,
+        result: "ok",
+      });
+
+      const { callToolHandler } = getHandlers();
+      if (callToolHandler) {
+        await callToolHandler({
+          params: {
+            name: "execute",
+            arguments: { _target: 123, code: "return 1" },
+          },
+        });
+
+        expect(callStudioMethod).toHaveBeenCalledWith(
+          "test-studio-id",
+          "execute",
+          { code: "return 1" },
+          30,
+          undefined,
+        );
+      }
+    });
+
     it("应处理 _studioId 为非字符串类型", async () => {
       // _studioId 不是字符串，应传 undefined 给 selectStudio
       const { callToolHandler } = getHandlers();
@@ -525,6 +655,8 @@ describe("mcpServer", () => {
           "test-studio-id",
           "testTool",
           { foo: "bar" },
+          30,
+          undefined,
         );
       }
     });
@@ -557,6 +689,8 @@ describe("mcpServer", () => {
             flag: true,
             num: 3.14,
           },
+          30,
+          undefined,
         );
       }
     });

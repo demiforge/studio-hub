@@ -4,7 +4,7 @@ import {
   ListToolsRequestSchema,
   CallToolRequestSchema,
 } from "@modelcontextprotocol/sdk/types.js";
-import { discoverPluginTools } from "../hub/pluginDiscovery.js";
+import { discoverPluginToolsMultiLevel } from "../hub/pluginDiscovery.js";
 import type { PluginToolDef } from "../hub/pluginTypes.js";
 import { selectStudio, callStudioMethod } from "./studioSelector.js";
 import { loadHubConfig, checkDependencies } from "../hub/hubConfig.js";
@@ -16,24 +16,40 @@ import { ensureHubRunning } from "../utils/ensureHubRunning.js";
  * 每个 tool 添加可选的 _studioId 参数（多 Studio 场景下指定目标）
  */
 function toMcpTools(pluginTools: ReadonlyArray<PluginToolDef>) {
-  return pluginTools.map((tool) => ({
-    name: tool.name,
-    description: tool.description,
-    inputSchema: {
-      type: "object" as const,
-      properties: {
-        ...tool.inputSchema.properties,
-        _studioId: {
-          type: "string",
-          description:
-            "目标 Studio ID（多个 Studio 连接时需要指定，单个 Studio 时可省略）",
-        },
+  return pluginTools.map((tool) => {
+    const extraProps: Record<string, Record<string, unknown>> = {
+      _studioId: {
+        type: "string",
+        description:
+          "目标 Studio ID（多个 Studio 连接时需要指定，单个 Studio 时可省略）",
       },
-      required: tool.inputSchema.required
-        ? [...tool.inputSchema.required]
-        : undefined,
-    },
-  }));
+    };
+
+    // 工具声明了 target → 添加 _target 框架参数
+    if (tool.target && tool.target.length > 0) {
+      extraProps._target = {
+        type: "string",
+        enum: [...tool.target],
+        description:
+          "执行目标（server 或 client），play 模式下用于指定脚本注入位置",
+      };
+    }
+
+    return {
+      name: tool.name,
+      description: tool.description,
+      inputSchema: {
+        type: "object" as const,
+        properties: {
+          ...tool.inputSchema.properties,
+          ...extraProps,
+        },
+        required: tool.inputSchema.required
+          ? [...tool.inputSchema.required]
+          : undefined,
+      },
+    };
+  });
 }
 
 export interface McpServerOptions {
@@ -64,7 +80,11 @@ export async function startMcpServer(
     );
   }
 
-  const pluginTools = options.pluginTools ?? discoverPluginTools();
+  const pluginTools =
+    options.pluginTools ??
+    discoverPluginToolsMultiLevel({
+      cwd: process.cwd(),
+    });
 
   const server = new Server(
     { name: "studio-hub", version: "1.0.0" },
@@ -87,8 +107,11 @@ export async function startMcpServer(
       };
     }
 
-    // 提取并移除 _studioId（不转发给 Studio）
-    const { _studioId, ...toolParams } = args as Record<string, unknown>;
+    // 提取并移除框架参数（不转发给 Studio handler）
+    const { _studioId, _target, ...toolParams } = args as Record<
+      string,
+      unknown
+    >;
 
     try {
       const studioId = await selectStudio(
@@ -99,6 +122,8 @@ export async function startMcpServer(
         studioId,
         name,
         toolParams as Record<string, unknown>,
+        30,
+        typeof _target === "string" ? _target : undefined,
       );
 
       if (!result.success) {

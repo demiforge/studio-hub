@@ -1,0 +1,28 @@
+{
+  "name": "execute",
+  "version": "0.2.0",
+  "description": "Execute Lua code in Roblox Studio. Auto-adapts: edit mode uses loadstring, play mode uses script injection.",
+  "author": "demiforge",
+  "entry": "src/init.lua",
+  "license": "MIT",
+  "keywords": ["execute", "lua", "eval", "run", "play"],
+  "tools": [
+    {
+      "name": "execute",
+      "description": "Execute Lua code in Roblox Studio. Auto-adapts: edit mode uses loadstring, play mode uses script injection.",
+      "context": "both",
+      "target": ["server", "client"],
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "Lua source code to execute",
+            "x-file": true
+          }
+        },
+        "required": ["code"]
+      }
+    }
+  ]
+}
