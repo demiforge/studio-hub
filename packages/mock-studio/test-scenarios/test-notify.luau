@@ -7,48 +7,12 @@
 	Usage: lune run packages/mock-studio/test-scenarios/test-notify
 ]]
 
-local roblox = require("@lune/roblox")
-local fs = require("@lune/fs")
 local process = require("@lune/process")
-local task = require("@lune/task")
+local TestHarness = require("@mock-studio/test-harness")
 
--- ======== Setup: Load Runtime ========
-local MockRoblox = require("../lib/mock-roblox")
-local game, _controller = MockRoblox.create({
-	placeName = "NotifyTestPlace",
-})
-
-local runtimeSrcPath = process.cwd .. "/packages/runtime/src/init.lua"
-local runtimeSource = fs.readFile(runtimeSrcPath)
-
-local scriptInstance = roblox.Instance.new("ModuleScript")
-scriptInstance.Name = "__HubRuntime__"
-scriptInstance.Parent = game:GetService("ReplicatedStorage")
-
-local chunk = assert(loadstring(runtimeSource, "runtime/init.lua"))
-
-local env = setmetatable({
-	game = game,
-	script = scriptInstance,
-	require = require,
-	print = print,
-	warn = warn,
-	error = error,
-	pcall = pcall,
-	type = type,
-	tostring = tostring,
-	tonumber = tonumber,
-	ipairs = ipairs,
-	pairs = pairs,
-	table = table,
-	string = string,
-	math = math,
-	task = task,
-	Enum = Enum,
-}, { __index = _G })
-
-setfenv(chunk, env)
-local Runtime = chunk()
+-- ======== Setup ========
+local env = TestHarness.create({ placeName = "NotifyTestPlace" })
+local Runtime = env.runtime
 
 -- ======== Test 1: registerNotification + getRegisteredNotifications ========
 print("[test-notify] Test 1: registerNotification + getRegisteredNotifications")
@@ -171,33 +135,9 @@ print("[test-notify] Test 7 PASS: setNotifySink + notify")
 -- ======== Test 8: notify without sink is no-op ========
 print("[test-notify] Test 8: notify without sink is no-op")
 
--- Create fresh Runtime-like instance by reloading
-local scriptInstance2 = roblox.Instance.new("ModuleScript")
-scriptInstance2.Name = "__HubRuntime2__"
-scriptInstance2.Parent = game:GetService("ReplicatedStorage")
-
-local chunk2 = assert(loadstring(runtimeSource, "runtime/init.lua"))
-local env2 = setmetatable({
-	game = game,
-	script = scriptInstance2,
-	require = require,
-	print = print,
-	warn = warn,
-	error = error,
-	pcall = pcall,
-	type = type,
-	tostring = tostring,
-	tonumber = tonumber,
-	ipairs = ipairs,
-	pairs = pairs,
-	table = table,
-	string = string,
-	math = math,
-	task = task,
-	Enum = Enum,
-}, { __index = _G })
-setfenv(chunk2, env2)
-local Runtime2 = chunk2()
+-- Create a fresh Runtime (no sink set)
+local env2 = TestHarness.create({ placeName = "NotifyTestPlace2" })
+local Runtime2 = env2.runtime
 
 -- No sink set, notify should not error
 Runtime2:notify("noSinkEvent", { data = "test" })

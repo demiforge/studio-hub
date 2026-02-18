@@ -66,6 +66,11 @@ export function getStudioId(studioManager: StudioManager): string {
   return studios[0].id;
 }
 
+export interface SetupE2EOptions {
+  /** Additional plugin directories to inject (merged with default PLUGINS_DIR) */
+  readonly extraPluginDirs?: ReadonlyArray<string>;
+}
+
 /**
  * 启动完整 E2E 环境：
  * 1. 创建临时目录，复制 place 文件
@@ -74,7 +79,7 @@ export function getStudioId(studioManager: StudioManager): string {
  * 4. 打开 Studio
  * 5. 等待 WS 连接
  */
-export async function setupE2E(): Promise<E2EEnv> {
+export async function setupE2E(options?: SetupE2EOptions): Promise<E2EEnv> {
   // 1. 临时目录
   const tmpDir = fs.mkdtempSync(
     path.join(fs.realpathSync(os.tmpdir()), "hub-e2e-"),
@@ -104,8 +109,9 @@ export async function setupE2E(): Promise<E2EEnv> {
   const port = typeof addr === "object" && addr ? addr.port : 0;
 
   // 3. 注入 Runtime
+  const pluginDirs = [PLUGINS_DIR, ...(options?.extraPluginDirs ?? [])];
   await injectRuntime(placePath, {
-    extraPluginDirs: [PLUGINS_DIR],
+    extraPluginDirs: pluginDirs,
     port,
   });
 
@@ -118,7 +124,16 @@ export async function setupE2E(): Promise<E2EEnv> {
     label: "Studio WS connection",
   });
 
-  return { tmpDir, placePath, realPlacePath, server, studioManager, app, state, port };
+  return {
+    tmpDir,
+    placePath,
+    realPlacePath,
+    server,
+    studioManager,
+    app,
+    state,
+    port,
+  };
 }
 
 /**

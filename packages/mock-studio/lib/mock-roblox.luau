@@ -21,6 +21,7 @@ export type MockController = {
 
 -- Shared mutable state (implementMethod is global per class)
 local _isEdit = true
+local _methodsInstalled = false
 
 function MockRoblox.create(options: {
 	placeName: string?,
@@ -61,28 +62,31 @@ function MockRoblox.create(options: {
 	local httpService = Instance.new("HttpService")
 	httpService.Parent = game
 
-	-- Implement HttpService methods
-	roblox.implementMethod("HttpService", "JSONEncode", function(_self: any, data: any)
-		return serde.encode("json", data)
-	end)
+	-- implementMethod is global per class — only register once per process
+	if not _methodsInstalled then
+		_methodsInstalled = true
 
-	roblox.implementMethod("HttpService", "JSONDecode", function(_self: any, json: string)
-		return serde.decode("json", json)
-	end)
+		roblox.implementMethod("HttpService", "JSONEncode", function(_self: any, data: any)
+			return serde.encode("json", data)
+		end)
 
-	-- Implement RunService — reads from shared mutable _isEdit
-	roblox.implementMethod("RunService", "IsEdit", function(_self: any)
-		return _isEdit
-	end)
+		roblox.implementMethod("HttpService", "JSONDecode", function(_self: any, json: string)
+			return serde.decode("json", json)
+		end)
 
-	roblox.implementMethod("RunService", "IsRunning", function(_self: any)
-		return not _isEdit
-	end)
+		-- RunService reads from shared mutable _isEdit
+		roblox.implementMethod("RunService", "IsEdit", function(_self: any)
+			return _isEdit
+		end)
 
-	-- Implement StudioService:GetUserId()
-	roblox.implementMethod("StudioService", "GetUserId", function(_self: any)
-		return 12345
-	end)
+		roblox.implementMethod("RunService", "IsRunning", function(_self: any)
+			return not _isEdit
+		end)
+
+		roblox.implementMethod("StudioService", "GetUserId", function(_self: any)
+			return 12345
+		end)
+	end
 
 	-- Set localPath attribute on workspace
 	if opts.localPath then

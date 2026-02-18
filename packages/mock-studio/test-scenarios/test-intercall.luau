@@ -7,49 +7,12 @@
 	Usage: lune run packages/mock-studio/test-scenarios/test-intercall
 ]]
 
-local roblox = require("@lune/roblox")
-local fs = require("@lune/fs")
 local process = require("@lune/process")
-local task = require("@lune/task")
+local TestHarness = require("@mock-studio/test-harness")
 
 -- ======== Setup ========
-local MockRoblox = require("../lib/mock-roblox")
-local game, _controller = MockRoblox.create({
-	placeName = "InterCallTestPlace",
-})
-
--- Load runtime via loadstring
-local runtimeSrcPath = process.cwd .. "/packages/runtime/src/init.lua"
-local runtimeSource = fs.readFile(runtimeSrcPath)
-
-local scriptInstance = roblox.Instance.new("ModuleScript")
-scriptInstance.Name = "__HubRuntime__"
-scriptInstance.Parent = game:GetService("ReplicatedStorage")
-
-local chunk = assert(loadstring(runtimeSource, "runtime/init.lua"))
-
-local env = setmetatable({
-	game = game,
-	script = scriptInstance,
-	require = require,
-	print = print,
-	warn = warn,
-	error = error,
-	pcall = pcall,
-	type = type,
-	tostring = tostring,
-	tonumber = tonumber,
-	ipairs = ipairs,
-	pairs = pairs,
-	table = table,
-	string = string,
-	math = math,
-	task = task,
-	Enum = Enum,
-}, { __index = _G })
-
-setfenv(chunk, env)
-local Runtime = chunk()
+local env = TestHarness.create({ placeName = "InterCallTestPlace" })
+local Runtime = env.runtime
 
 -- ======== Test 1: Basic call ========
 print("[test-intercall] Test 1: Basic runtime:call()")

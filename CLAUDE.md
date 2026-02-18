@@ -1,18 +1,14 @@
-
 ## 开发
 
 使用 `.local-hub/` 目录, 作为开发目录, 代替 `~/.roblox-studio-hub/`
-
 
 ## 构建
 
 - Studio Plugin 构建并安装到 Roblox Studio 插件目录：`rojo build packages/studio-plugin --plugin StudioHubPlugin.rbxm`
 
-
 ## 测试
 
 - 使用 roblox-studio-physical-operation 工具开发集成测试.
-
 
 ## Studio 物理操作
 
@@ -30,3 +26,6 @@ rspo log <place_path>               # 获取日志
 ```
 
 所有命令输出 JSON。在测试代码中通过 `execFileSync("npx", ["rspo", ...args])` 调用，不要直接 import 库的内部模块。
+
+
+- use mock-studio 做 E2E 测试

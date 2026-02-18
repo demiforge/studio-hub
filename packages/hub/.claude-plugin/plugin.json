@@ -1,13 +1,13 @@
 {
   "name": "roblox-studio-hub",
-  "version": "0.1.2",
-  "description": "Claude Code plugin for Roblox Studio Hub - manage multiple Studio instances and execute Lua code remotely",
+  "version": "0.2.0",
+  "description": "Manage multiple Roblox Studio instances, execute Lua code remotely, and develop Hub plugins — all from Claude Code",
   "author": {
     "name": "White Dragon Tools"
   },
   "repository": "https://github.com/white-dragon-tools/roblox-studio-hub",
   "license": "MIT",
-  "keywords": ["roblox", "studio", "lua", "game-development", "remote-execution"],
+  "keywords": ["roblox", "studio", "lua", "game-development", "remote-execution", "mcp"],
   "mcp": {
     "command": "roblox-studio-hub",
     "args": ["mcp"]
