@@ -2,7 +2,7 @@
   "name": "game-control",
   "version": "1.0.0",
   "description": "Start and stop the game in Roblox Studio. Hub-side operations using physical automation.",
-  "author": "white-dragon-tools",
+  "author": "demiforge",
   "tools": [
     {
       "name": "startGame",

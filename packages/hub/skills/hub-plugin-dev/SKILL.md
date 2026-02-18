@@ -1,12 +1,12 @@
 ---
 name: hub-plugin-dev
-description: This skill should be used when the user asks to "create a Hub plugin", "write a runtime plugin", "develop Hub extension", "register handler", "use Runtime API", "publish Hub plugin", "plugin.json format", "x-file parameter", or needs guidance on developing Lua plugins for Roblox Studio Hub, understanding the Runtime API, or setting up plugin project structure.
+description: This skill should be used when the user asks to "create a Hub plugin", "write a runtime plugin", "develop Hub extension", "register handler", "use Runtime API", "publish Hub plugin", "plugin.json format", "x-file parameter", or needs guidance on developing Lua plugins for Studio Hub, understanding the Runtime API, or setting up plugin project structure.
 version: 1.0.0
 ---
 
 # Hub Plugin Development
 
-Guide for creating Lua plugins that extend Roblox Studio Hub's capabilities.
+Guide for creating Lua plugins that extend Studio Hub's capabilities.
 
 ## Plugin Structure
 
@@ -220,20 +220,20 @@ return workspace:GetChildren()  -- 会被 tostring() 转换
 
 ```bash
 # 方式 1: --plugin-dir 标志
-roblox-studio-hub open game.rbxl --plugin-dir ./my-plugin-dir
+studio-hub open game.rbxl --plugin-dir ./my-plugin-dir
 
-# 方式 2: 项目级 .roblox-studio-hub/plugins/
-# 将插件放在项目根目录的 .roblox-studio-hub/plugins/ 下
+# 方式 2: 项目级 .studio-hub/plugins/
+# 将插件放在项目根目录的 .studio-hub/plugins/ 下
 ```
 
 ### Distribution
 
 ```bash
 # 用户从 marketplace 安装
-roblox-studio-hub plugin install my-plugin
+studio-hub plugin install my-plugin
 
 # 或从 GitHub 仓库安装
-roblox-studio-hub plugin install owner/repo
+studio-hub plugin install owner/repo
 ```
 
 ## Plugin Loading Order
@@ -385,7 +385,7 @@ injectRuntime → 启动 Hub server → rspo open → 等 WS 连接 → 调用 h
 | `packages/hub/src/e2e/e2eSetup.ts` | `tests/e2e/e2eSetup.ts` | Setup/teardown 工具 |
 | `tests/game.rbxl` | `tests/game.rbxl` | Place fixture |
 
-**注意**：E2E 测试需要 `@white-dragon-tools/roblox-studio-hub` 作为 devDependency，
+**注意**：E2E 测试需要 `@demiforge/studio-hub` 作为 devDependency，
 以及真实 Roblox Studio 已安装。通过 `RUN_E2E=1` 环境变量启用。
 
 #### E2E 测试示例

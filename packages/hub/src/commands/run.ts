@@ -160,11 +160,11 @@ export async function runCommand(options: RunOptions): Promise<void> {
 
 export function showRunHelp(): void {
   console.log(`
-Roblox Studio Hub - run 命令
+Studio Hub - run 命令
 
 用法:
-  roblox-studio-hub run <place.rbxl> <method> [paramsJSON]
-  echo '{"code":"return 1+1"}' | roblox-studio-hub run <place.rbxl> execute
+  studio-hub run <place.rbxl> <method> [paramsJSON]
+  echo '{"code":"return 1+1"}' | studio-hub run <place.rbxl> execute
 
 描述:
   一次性模式：打开 Studio → 等待连接 → 调用方法 → 输出结果 → 退出
@@ -177,13 +177,13 @@ Roblox Studio Hub - run 命令
 
 示例:
   # 直接执行
-  roblox-studio-hub run MyGame.rbxl execute '{"code":"return 1+1"}'
+  studio-hub run MyGame.rbxl execute '{"code":"return 1+1"}'
 
   # 从 stdin 传参
-  echo '{"code":"return workspace:GetChildren()"}' | roblox-studio-hub run MyGame.rbxl execute
+  echo '{"code":"return workspace:GetChildren()"}' | studio-hub run MyGame.rbxl execute
 
   # 执行文件（配合 x-file）
-  roblox-studio-hub run MyGame.rbxl execute '{"code":"file:///path/to/script.lua"}'
+  studio-hub run MyGame.rbxl execute '{"code":"file:///path/to/script.lua"}'
 
 环境变量:
   STUDIO_HUB_PORT  Hub 服务端口（默认: 35888）

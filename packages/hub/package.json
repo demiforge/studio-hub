@@ -1,5 +1,5 @@
 {
-  "name": "@white-dragon-tools/roblox-studio-hub",
+  "name": "@demiforge/studio-hub",
   "version": "0.4.0",
   "description": "WebSocket hub for managing multiple Roblox Studio instances",
   "main": "dist/index.js",
@@ -9,7 +9,7 @@
     "./testing": "./dist/server/testing.js"
   },
   "bin": {
-    "roblox-studio-hub": "dist/index.js"
+    "studio-hub": "dist/index.js"
   },
   "files": [
     "dist",
@@ -20,7 +20,7 @@
   ],
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/white-dragon-tools/roblox-studio-hub.git"
+    "url": "git+https://github.com/demiforge/studio-hub.git"
   },
   "publishConfig": {
     "registry": "https://npm.pkg.github.com"

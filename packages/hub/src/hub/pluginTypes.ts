@@ -64,7 +64,7 @@ export interface MarketplacePlugin {
 }
 
 /**
- * ~/.roblox-studio-hub/marketplaces.json 结构
+ * ~/.studio-hub/marketplaces.json 结构
  */
 export interface MarketplacesConfig {
   readonly marketplaces: readonly string[];

@@ -94,7 +94,7 @@ describe("plugin commands", () => {
 
   describe("pluginInstall", () => {
     it("应该从 GitHub (owner/repo) 安装插件", async () => {
-      const nameOrRepo = "white-dragon-tools/test-plugin";
+      const nameOrRepo = "demiforge/test-plugin";
       const mockManifest: PluginManifest = {
         name: "test-plugin",
         version: "1.0.0",
@@ -175,10 +175,10 @@ describe("plugin commands", () => {
         plugin: {
           name: "execute",
           description: "Execute plugin",
-          source: "white-dragon-tools/hub-plugin-execute",
+          source: "demiforge/hub-plugin-execute",
         },
-        marketplace: "white-dragon-tools/hub-plugins",
-        repoDir: "/cache/marketplaces/white-dragon-tools--hub-plugins",
+        marketplace: "demiforge/hub-plugins",
+        repoDir: "/cache/marketplaces/demiforge--hub-plugins",
       };
 
       mockMarketplace.searchInMarketplaces.mockResolvedValue(mockSearchResult);
@@ -213,8 +213,8 @@ describe("plugin commands", () => {
         "execute",
         expect.objectContaining({
           version: "2.0.0",
-          source: "white-dragon-tools/hub-plugin-execute",
-          marketplace: "white-dragon-tools/hub-plugins",
+          source: "demiforge/hub-plugin-execute",
+          marketplace: "demiforge/hub-plugins",
         }),
       );
     });
@@ -502,8 +502,8 @@ describe("plugin commands", () => {
         plugins: {
           execute: {
             version: "1.0.0",
-            source: "white-dragon-tools/hub-plugin-execute",
-            marketplace: "white-dragon-tools/hub-plugins",
+            source: "demiforge/hub-plugin-execute",
+            marketplace: "demiforge/hub-plugins",
             installedAt: "2026-01-15T10:00:00.000Z",
             hash: "sha256:hash1",
           },
@@ -534,7 +534,7 @@ describe("plugin commands", () => {
         expect.stringContaining("execute v1.0.0"),
       );
       expect(consoleLogSpy).toHaveBeenCalledWith(
-        expect.stringContaining("white-dragon-tools/hub-plugins"),
+        expect.stringContaining("demiforge/hub-plugins"),
       );
 
       expect(consoleLogSpy).toHaveBeenCalledWith(
@@ -592,9 +592,9 @@ describe("plugin commands", () => {
           plugin: {
             name: "execute",
             description: "Execute Lua code",
-            source: "white-dragon-tools/hub-plugin-execute",
+            source: "demiforge/hub-plugin-execute",
           },
-          marketplace: "white-dragon-tools/hub-plugins",
+          marketplace: "demiforge/hub-plugins",
         },
         {
           plugin: {
@@ -675,8 +675,8 @@ describe("plugin commands", () => {
         plugins: {
           [pluginName]: {
             version: "1.0.0",
-            source: "white-dragon-tools/hub-plugin-execute",
-            marketplace: "white-dragon-tools/hub-plugins",
+            source: "demiforge/hub-plugin-execute",
+            marketplace: "demiforge/hub-plugins",
             installedAt: "2026-01-01T00:00:00.000Z",
             hash: "sha256:hash",
           },
@@ -695,9 +695,9 @@ describe("plugin commands", () => {
         plugin: {
           name: pluginName,
           description: "Execute plugin",
-          source: "white-dragon-tools/hub-plugin-execute",
+          source: "demiforge/hub-plugin-execute",
         },
-        marketplace: "white-dragon-tools/hub-plugins",
+        marketplace: "demiforge/hub-plugins",
         repoDir: "/cache/marketplace",
       };
 

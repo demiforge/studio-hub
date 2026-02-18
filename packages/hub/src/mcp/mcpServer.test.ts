@@ -85,7 +85,7 @@ describe("mcpServer", () => {
       await startMcpServer();
 
       expect(Server).toHaveBeenCalledWith(
-        { name: "roblox-studio-hub", version: "1.0.0" },
+        { name: "studio-hub", version: "1.0.0" },
         { capabilities: { tools: {} } },
       );
     });

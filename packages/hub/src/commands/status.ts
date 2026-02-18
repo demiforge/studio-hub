@@ -14,7 +14,7 @@ export async function showStatus(version: string): Promise<void> {
   const httpRunning = await isServiceRunning();
 
   console.log(`
-Roblox Studio Hub v${version}
+Studio Hub v${version}
 
   已注册为服务: ${installed ? "✅ 是" : "❌ 否"}
   服务运行中:   ${httpRunning ? "✅ 是" : "❌ 否"} (端口 ${PORT})
@@ -72,7 +72,7 @@ export async function listStudios(): Promise<void> {
 export async function showStudioInfo(studioId: string): Promise<void> {
   if (!studioId) {
     console.error("❌ 缺少 studioId 参数");
-    console.error("   用法: roblox-studio-hub info <studioId>");
+    console.error("   用法: studio-hub info <studioId>");
     process.exit(1);
   }
 
@@ -129,7 +129,7 @@ export async function showStudioLogs(
 ): Promise<void> {
   if (!studioId) {
     console.error("❌ 缺少 studioId 参数");
-    console.error("   用法: roblox-studio-hub logs <studioId> [-n limit]");
+    console.error("   用法: studio-hub logs <studioId> [-n limit]");
     process.exit(1);
   }
 
@@ -192,9 +192,9 @@ export function parseLogsLimit(argv: readonly string[]): number {
 
 export function showStatusHelp(): void {
   console.log(`
-Roblox Studio Hub - status 命令
+Studio Hub - status 命令
 
-用法: roblox-studio-hub status
+用法: studio-hub status
 
 描述:
   显示 Hub 服务的当前状态，包括：
@@ -204,15 +204,15 @@ Roblox Studio Hub - status 命令
   - 运行平台
 
 示例:
-  roblox-studio-hub status
+  studio-hub status
 `);
 }
 
 export function showListHelp(): void {
   console.log(`
-Roblox Studio Hub - list 命令
+Studio Hub - list 命令
 
-用法: roblox-studio-hub list
+用法: studio-hub list
 
 描述:
   列出所有当前连接到 Hub 的 Roblox Studio 实例
@@ -223,15 +223,15 @@ Roblox Studio Hub - list 命令
   - 连接时间
 
 示例:
-  roblox-studio-hub list
+  studio-hub list
 `);
 }
 
 export function showInfoHelp(): void {
   console.log(`
-Roblox Studio Hub - info 命令
+Studio Hub - info 命令
 
-用法: roblox-studio-hub info <studioId>
+用法: studio-hub info <studioId>
 
 描述:
   显示指定 Studio 实例的详细信息
@@ -245,16 +245,16 @@ Studio ID 格式:
   path:<localPath>   自定义路径（例: path:D:/Projects/MyGame）
 
 示例:
-  roblox-studio-hub info place:123456789
-  roblox-studio-hub info local:MyGame
+  studio-hub info place:123456789
+  studio-hub info local:MyGame
 `);
 }
 
 export function showLogsHelp(): void {
   console.log(`
-Roblox Studio Hub - logs 命令
+Studio Hub - logs 命令
 
-用法: roblox-studio-hub logs <studioId> [options]
+用法: studio-hub logs <studioId> [options]
 
 描述:
   查看指定 Studio 实例的日志
@@ -267,8 +267,8 @@ Roblox Studio Hub - logs 命令
   -h, --help            显示此帮助信息
 
 示例:
-  roblox-studio-hub logs place:123456789
-  roblox-studio-hub logs local:MyGame -n 50
-  roblox-studio-hub logs place:123456789 --limit 200
+  studio-hub logs place:123456789
+  studio-hub logs local:MyGame -n 50
+  studio-hub logs place:123456789 --limit 200
 `);
 }

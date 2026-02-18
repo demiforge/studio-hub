@@ -2,7 +2,7 @@
 
 ## 目标
 
-增强 `packages/hub/` 的 Claude Code 插件，新增 commands、skills、agents，并将本仓库配置为 Claude Code 插件市场（用户可通过 `claude plugin add white-dragon-tools/roblox-studio-hub` 安装）。
+增强 `packages/hub/` 的 Claude Code 插件，新增 commands、skills、agents，并将本仓库配置为 Claude Code 插件市场（用户可通过 `claude plugin add demiforge/studio-hub` 安装）。
 
 ## 文件清单
 

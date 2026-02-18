@@ -24,7 +24,7 @@ import {
   createApp,
   createWsServer,
   injectRuntime,
-} from "@white-dragon-tools/roblox-studio-hub/testing";
+} from "@demiforge/studio-hub/testing";
 import {
   C1_connectionRegistration,
   C2_methodDescriptors,

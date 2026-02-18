@@ -1,4 +1,4 @@
-# 🐉 Roblox Studio Hub
+# 🐉 Studio Hub
 
 一个用于管理多个 Roblox Studio 实例的脚本执行代理。
 
@@ -18,7 +18,7 @@
 
 本项目提供 `claude code` 兼容技能
 
-- **安装** - `npx skills add white-dragon-tools/roblox-studio-hub`
+- **安装** - `npx skills add demiforge/studio-hub`
 - **初始化 (ask ai)** - ` install studio hub`
   - 注意, 初始化将:
   - 1. 设置 hub 为服务
@@ -45,7 +45,7 @@
 ## 📦 项目结构
 
 ```
-roblox-studio-hub/
+studio-hub/
 ├── src/                          # 服务端源码 (TypeScript)
 │   ├── index.ts                  # 入口文件
 │   ├── types.ts                  # 类型定义
@@ -82,30 +82,30 @@ roblox-studio-hub/
 
 ```bash
 # 配置 GitHub npm 源
-npm config set @white-dragon-tools:registry https://npm.pkg.github.com
+npm config set @demiforge:registry https://npm.pkg.github.com
 
 # 全局安装
-npm install -g @white-dragon-tools/roblox-studio-hub
+npm install -g @demiforge/studio-hub
 ```
 
 2. **注册为系统服务（推荐）**
 
 ```bash
 # 查看帮助
-roblox-studio-hub
+studio-hub
 
 # 注册为系统服务（开机自启）
 # Windows 需要管理员权限，Mac/Linux 需要 sudo
-roblox-studio-hub install
+studio-hub install
 
 # 查看服务状态
-roblox-studio-hub status
+studio-hub status
 ```
 
 3. **安装 Studio 插件**
 
 ```bash
-roblox-studio-hub install-plugin
+studio-hub install-plugin
 ```
 
 插件会自动安装到：
@@ -114,7 +114,7 @@ roblox-studio-hub install-plugin
 
 ### 使用方法
 
-1. 确保 Hub 服务正在运行（`roblox-studio-hub status`）
+1. 确保 Hub 服务正在运行（`studio-hub status`）
 2. 打开 Roblox Studio，插件会自动连接到 Hub
 3. 打开浏览器访问 `http://localhost:35888` 查看 Web UI
 4. 使用 CLI 命令或 Web UI 执行 Lua 代码
@@ -127,32 +127,32 @@ roblox-studio-hub install-plugin
 
 | 命令 | 说明 |
 |------|------|
-| `roblox-studio-hub serve` | 前台运行服务器（调试用） |
-| `roblox-studio-hub install` | 注册为系统服务（开机自启） |
-| `roblox-studio-hub uninstall` | 卸载系统服务 |
-| `roblox-studio-hub start` | 启动系统服务 |
-| `roblox-studio-hub stop` | 停止系统服务 |
-| `roblox-studio-hub status` | 查看服务状态 |
-| `roblox-studio-hub update` | 更新到最新版本（自动处理服务重启） |
+| `studio-hub serve` | 前台运行服务器（调试用） |
+| `studio-hub install` | 注册为系统服务（开机自启） |
+| `studio-hub uninstall` | 卸载系统服务 |
+| `studio-hub start` | 启动系统服务 |
+| `studio-hub stop` | 停止系统服务 |
+| `studio-hub status` | 查看服务状态 |
+| `studio-hub update` | 更新到最新版本（自动处理服务重启） |
 
 ### Studio 管理
 
 | 命令 | 说明 |
 |------|------|
-| `roblox-studio-hub list` | 列出所有连接的 Studio |
-| `roblox-studio-hub info <studioId>` | 查看 Studio 详情 |
-| `roblox-studio-hub logs <studioId> [-n limit]` | 查看 Studio 日志 |
+| `studio-hub list` | 列出所有连接的 Studio |
+| `studio-hub info <studioId>` | 查看 Studio 详情 |
+| `studio-hub logs <studioId> [-n limit]` | 查看 Studio 日志 |
 
 ### 代码执行
 
 ```bash
 # 基本用法
-roblox-studio-hub exec <studioId> <file> [-m mode]
+studio-hub exec <studioId> <file> [-m mode]
 
 # 示例
-roblox-studio-hub exec place:123456 script.lua
-roblox-studio-hub exec local:MyGame test.lua -m run
-roblox-studio-hub exec path:D:/Projects/MyGame test.lua --mode play
+studio-hub exec place:123456 script.lua
+studio-hub exec local:MyGame test.lua -m run
+studio-hub exec path:D:/Projects/MyGame test.lua --mode play
 ```
 
 执行模式：
@@ -163,13 +163,13 @@ roblox-studio-hub exec path:D:/Projects/MyGame test.lua --mode play
 ### 插件管理
 
 ```bash
-roblox-studio-hub install-plugin    # 安装 Studio 插件
+studio-hub install-plugin    # 安装 Studio 插件
 ```
 
 ### 更新 Hub
 
 ```bash
-roblox-studio-hub update
+studio-hub update
 ```
 
 更新命令会自动：
@@ -361,7 +361,7 @@ workspace:SetAttribute("LocalPlacePath", "D:/Projects/MyGame")
 
 ```bash
 # 1. 停止服务
-roblox-studio-hub stop
+studio-hub stop
 
 # 2. 启动开发模式
 npm run dev
@@ -371,10 +371,10 @@ npm run build
 npm publish
 
 # 4. 用户更新（使用 update 命令自动处理服务）
-roblox-studio-hub update
+studio-hub update
 
 # 5. 更新插件（如果插件有改动）
-roblox-studio-hub install-plugin
+studio-hub install-plugin
 ```
 
 ## 📄 License

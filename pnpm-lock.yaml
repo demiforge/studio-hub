@@ -73,15 +73,15 @@ importers:
 
   packages/mock-studio:
     devDependencies:
+      '@demiforge/studio-hub':
+        specifier: workspace:*
+        version: link:../hub
       '@types/node':
         specifier: ^20.10.0
         version: 20.19.33
       '@types/supertest':
         specifier: ^6.0.3
         version: 6.0.3
-      '@white-dragon-tools/roblox-studio-hub':
-        specifier: workspace:*
-        version: link:../hub
       supertest:
         specifier: ^7.2.2
         version: 7.2.2

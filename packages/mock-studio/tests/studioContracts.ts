@@ -5,7 +5,7 @@
 import { expect } from "vitest";
 import request from "supertest";
 import type http from "http";
-import type { StudioManager } from "@white-dragon-tools/roblox-studio-hub/testing";
+import type { StudioManager } from "@demiforge/studio-hub/testing";
 
 export interface ContractDeps {
   server: http.Server;
@@ -32,9 +32,7 @@ export async function C1_connectionRegistration(
 }
 
 /** C2: Methods include execute + getStudioInfo with correct shape */
-export async function C2_methodDescriptors(
-  deps: ContractDeps,
-): Promise<void> {
+export async function C2_methodDescriptors(deps: ContractDeps): Promise<void> {
   const { server, studioId } = deps;
 
   const res = await request(server).get(
@@ -69,9 +67,7 @@ export async function C2_methodDescriptors(
 }
 
 /** C3: execute eval mode returns correct result */
-export async function C3_commandExecution(
-  deps: ContractDeps,
-): Promise<void> {
+export async function C3_commandExecution(deps: ContractDeps): Promise<void> {
   const { server, studioId } = deps;
 
   const res = await request(server)
@@ -88,9 +84,7 @@ export async function C3_commandExecution(
 }
 
 /** C4: Lua environment probes match real Studio */
-export async function C4_environmentProbe(
-  deps: ContractDeps,
-): Promise<void> {
+export async function C4_environmentProbe(deps: ContractDeps): Promise<void> {
   const { server, studioId } = deps;
 
   const probe = async (code: string) => {
@@ -101,9 +95,7 @@ export async function C4_environmentProbe(
   };
 
   // RunService:IsEdit() should be true in edit mode
-  const r1 = await probe(
-    "return game:GetService('RunService'):IsEdit()",
-  );
+  const r1 = await probe("return game:GetService('RunService'):IsEdit()");
   expect(r1.success).toBe(true);
   expect(r1.result).toBe(true);
 
@@ -113,17 +105,13 @@ export async function C4_environmentProbe(
   expect(r2.result).toBe("DataModel");
 
   // ReplicatedStorage should exist
-  const r3 = await probe(
-    "return game:GetService('ReplicatedStorage') ~= nil",
-  );
+  const r3 = await probe("return game:GetService('ReplicatedStorage') ~= nil");
   expect(r3.success).toBe(true);
   expect(r3.result).toBe(true);
 }
 
 /** C5: Lua error is captured and returned, not swallowed */
-export async function C5_errorPropagation(
-  deps: ContractDeps,
-): Promise<void> {
+export async function C5_errorPropagation(deps: ContractDeps): Promise<void> {
   const { server, studioId } = deps;
 
   const res = await request(server)

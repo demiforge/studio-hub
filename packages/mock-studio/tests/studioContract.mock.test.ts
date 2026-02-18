@@ -14,7 +14,7 @@ import {
   StudioManager,
   createApp,
   createWsServer,
-} from "@white-dragon-tools/roblox-studio-hub/testing";
+} from "@demiforge/studio-hub/testing";
 import {
   C1_connectionRegistration,
   C2_methodDescriptors,
@@ -94,7 +94,9 @@ describe("Behavioral Contracts (mock-studio)", () => {
         clearTimeout(timeout);
         if (code !== null && code !== 0) {
           reject(
-            new Error(`mock-client exited with code ${code}. stdout: ${stdout}`),
+            new Error(
+              `mock-client exited with code ${code}. stdout: ${stdout}`,
+            ),
           );
         }
       });
@@ -115,9 +117,7 @@ describe("Behavioral Contracts (mock-studio)", () => {
     }
 
     // Close HTTP server
-    await new Promise<void>((resolve) =>
-      httpServer.close(() => resolve()),
-    );
+    await new Promise<void>((resolve) => httpServer.close(() => resolve()));
   });
 
   it("C1: connection registration", async () => {
@@ -128,71 +128,51 @@ describe("Behavioral Contracts (mock-studio)", () => {
     await C2_methodDescriptors(deps);
   });
 
-  it(
-    "C3: command execution (execute eval)",
-    async () => {
-      await C3_commandExecution(deps);
-    },
-    15000,
-  );
+  it("C3: command execution (execute eval)", async () => {
+    await C3_commandExecution(deps);
+  }, 15000);
 
-  it(
-    "C4: environment probe (RunService, DataModel, ReplicatedStorage)",
-    async () => {
-      await C4_environmentProbe(deps);
-    },
-    15000,
-  );
+  it("C4: environment probe (RunService, DataModel, ReplicatedStorage)", async () => {
+    await C4_environmentProbe(deps);
+  }, 15000);
 
-  it(
-    "C5: error propagation",
-    async () => {
-      await C5_errorPropagation(deps);
-    },
-    15000,
-  );
+  it("C5: error propagation", async () => {
+    await C5_errorPropagation(deps);
+  }, 15000);
 
-  it(
-    "C6: gameState transition (edit -> play -> edit)",
-    async () => {
-      // Trigger gameState change via _setGameState test helper
-      const toPlay = async () => {
-        await request(httpServer)
-          .post(`/api/studios/${encodeURIComponent(studioId)}/call`)
-          .send({
-            method: "_setGameState",
-            params: { state: "play" },
-            timeout: 10,
-          });
-      };
+  it("C6: gameState transition (edit -> play -> edit)", async () => {
+    // Trigger gameState change via _setGameState test helper
+    const toPlay = async () => {
+      await request(httpServer)
+        .post(`/api/studios/${encodeURIComponent(studioId)}/call`)
+        .send({
+          method: "_setGameState",
+          params: { state: "play" },
+          timeout: 10,
+        });
+    };
 
-      const toEdit = async () => {
-        await request(httpServer)
-          .post(`/api/studios/${encodeURIComponent(studioId)}/call`)
-          .send({
-            method: "_setGameState",
-            params: { state: "edit" },
-            timeout: 10,
-          });
-      };
+    const toEdit = async () => {
+      await request(httpServer)
+        .post(`/api/studios/${encodeURIComponent(studioId)}/call`)
+        .send({
+          method: "_setGameState",
+          params: { state: "edit" },
+          timeout: 10,
+        });
+    };
 
-      await C6_gameStateTransition(deps, toPlay, toEdit);
-    },
-    45000,
-  );
+    await C6_gameStateTransition(deps, toPlay, toEdit);
+  }, 45000);
 
-  it(
-    "C7: disconnect cleanup",
-    async () => {
-      const disconnect = async () => {
-        if (luneProcess && !luneProcess.killed) {
-          luneProcess.kill("SIGTERM");
-          await new Promise((r) => setTimeout(r, 500));
-        }
-      };
+  it("C7: disconnect cleanup", async () => {
+    const disconnect = async () => {
+      if (luneProcess && !luneProcess.killed) {
+        luneProcess.kill("SIGTERM");
+        await new Promise((r) => setTimeout(r, 500));
+      }
+    };
 
-      await C7_disconnectCleanup(deps, disconnect);
-    },
-    10000,
-  );
+    await C7_disconnectCleanup(deps, disconnect);
+  }, 10000);
 });

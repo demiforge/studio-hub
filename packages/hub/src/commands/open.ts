@@ -68,7 +68,7 @@ export async function openStudio(opts: OpenOptions): Promise<void> {
   if (!opts.placeArg) {
     console.error("❌ 缺少 place 文件路径");
     console.error(
-      "   用法: roblox-studio-hub open [--plugin-dir <dir>]... <place.rbxl>",
+      "   用法: studio-hub open [--plugin-dir <dir>]... <place.rbxl>",
     );
     process.exit(1);
   }
@@ -98,7 +98,7 @@ export async function openStudio(opts: OpenOptions): Promise<void> {
   const hubConfig = loadHubConfig(path.dirname(placePath));
   if (hubConfig) {
     console.log(
-      `📋 项目配置: ${path.join(hubConfig.projectRoot, ".roblox-studio-hub", "hub.json")}`,
+      `📋 项目配置: ${path.join(hubConfig.projectRoot, ".studio-hub", "hub.json")}`,
     );
 
     if (hubConfig.plugins.dependencies.length > 0) {
@@ -142,15 +142,15 @@ export async function openStudio(opts: OpenOptions): Promise<void> {
 
 export function showOpenHelp(): void {
   console.log(`
-Roblox Studio Hub - open 命令
+Studio Hub - open 命令
 
-用法: roblox-studio-hub open [选项] <place.rbxl>
+用法: studio-hub open [选项] <place.rbxl>
 
 描述:
   将 Hub Runtime 注入到指定的 .rbxl 文件中，然后在 Roblox Studio 中打开。
   Runtime 会被注入到 ReplicatedStorage.__HubRuntime__，包含：
   - 内置插件（execute, getStudioInfo）
-  - 用户插件（来自 ~/.roblox-studio-hub/plugins/）
+  - 用户插件（来自 ~/.studio-hub/plugins/）
   - 额外插件目录（通过 --plugin-dir 指定）
 
 参数:
@@ -163,8 +163,8 @@ Roblox Studio Hub - open 命令
   --port <number>          指定 Hub 端口（注入到 Runtime 供 Studio Plugin 读取）
 
 示例:
-  roblox-studio-hub open MyGame.rbxl
-  roblox-studio-hub open --plugin-dir ./my-plugins game.rbxl
-  roblox-studio-hub open -p ./plugin-a -p ./plugin-b game.rbxl
+  studio-hub open MyGame.rbxl
+  studio-hub open --plugin-dir ./my-plugins game.rbxl
+  studio-hub open -p ./plugin-a -p ./plugin-b game.rbxl
 `);
 }

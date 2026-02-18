@@ -50,7 +50,7 @@ export async function startMcpServer(
   const pluginTools = options.pluginTools ?? discoverPluginTools();
 
   const server = new Server(
-    { name: "roblox-studio-hub", version: "1.0.0" },
+    { name: "studio-hub", version: "1.0.0" },
     { capabilities: { tools: {} } },
   );
 
@@ -114,7 +114,7 @@ export async function startMcpServer(
 
   // stderr 日志（不能用 console.log，会破坏 stdio JSON-RPC）
   console.error(
-    `[MCP] Roblox Studio Hub MCP Server started (${pluginTools.length} tools)`,
+    `[MCP] Studio Hub MCP Server started (${pluginTools.length} tools)`,
   );
 
   // 检查项目级 hub.json 依赖

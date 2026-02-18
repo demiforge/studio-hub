@@ -21,7 +21,7 @@ interface HubConfigFile {
 }
 
 /**
- * 从 startDir 向上查找 .roblox-studio-hub/hub.json
+ * 从 startDir 向上查找 .studio-hub/hub.json
  * 类似 .git 的查找机制，遇到文件系统根目录停止
  *
  * @returns HubConfig 或 null（未找到）
@@ -30,11 +30,7 @@ export function loadHubConfig(startDir: string): HubConfig | null {
   let current = path.resolve(startDir);
 
   while (true) {
-    const hubJsonPath = path.join(
-      current,
-      ".roblox-studio-hub",
-      "hub.json",
-    );
+    const hubJsonPath = path.join(current, ".studio-hub", "hub.json");
 
     if (fs.existsSync(hubJsonPath)) {
       try {

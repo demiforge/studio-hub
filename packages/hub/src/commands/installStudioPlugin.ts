@@ -37,7 +37,7 @@ export function installStudioPlugin(): void {
 
   if (!fs.existsSync(pluginSrc)) {
     console.error("❌ 插件文件不存在:", pluginSrc);
-    console.error("   请确保已正确安装 @white-dragon-tools/roblox-studio-hub");
+    console.error("   请确保已正确安装 @demiforge/studio-hub");
     process.exit(1);
   }
 
@@ -61,7 +61,7 @@ export function installStudioPlugin(): void {
   下一步:
   1. 重启 Roblox Studio（如果已打开）
   2. 插件会自动连接到 Hub（端口 ${PORT}）
-  3. 确保 Hub 服务正在运行: roblox-studio-hub status
+  3. 确保 Hub 服务正在运行: studio-hub status
 `);
   } catch (err) {
     console.error("❌ 插件安装失败:", (err as Error).message);
@@ -71,9 +71,9 @@ export function installStudioPlugin(): void {
 
 export function showInstallPluginHelp(): void {
   console.log(`
-Roblox Studio Hub - install-plugin 命令
+Studio Hub - install-plugin 命令
 
-用法: roblox-studio-hub install-plugin
+用法: studio-hub install-plugin
 
 描述:
   安装 Roblox Studio 插件到本地插件目录
@@ -87,6 +87,6 @@ Roblox Studio Hub - install-plugin 命令
   - 插件会自动连接到 Hub 服务
 
 示例:
-  roblox-studio-hub install-plugin
+  studio-hub install-plugin
 `);
 }

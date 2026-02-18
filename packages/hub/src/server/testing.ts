@@ -1,7 +1,7 @@
 /**
  * Testing utilities — re-exports for use by mock-studio and other test packages.
  *
- * Import as: @white-dragon-tools/roblox-studio-hub/testing
+ * Import as: @demiforge/studio-hub/testing
  */
 
 export { StudioManager } from "../hub/StudioManager.js";

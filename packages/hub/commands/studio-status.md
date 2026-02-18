@@ -15,19 +15,19 @@ Check the status of the Studio Hub server and connected Roblox Studio instances.
 Verify the Hub server is running:
 
 ```bash
-roblox-studio-hub status
+studio-hub status
 ```
 
 If the service is not running, inform the user:
-- Install as service: `roblox-studio-hub install` (requires admin/sudo)
-- Or run manually: `roblox-studio-hub serve`
+- Install as service: `studio-hub install` (requires admin/sudo)
+- Or run manually: `studio-hub serve`
 
 ### 2. List Connected Studios
 
 List all connected Studio instances:
 
 ```bash
-roblox-studio-hub list
+studio-hub list
 ```
 
 ### 3. Get Studio Details (Optional)
@@ -35,7 +35,7 @@ roblox-studio-hub list
 For detailed info about a specific Studio:
 
 ```bash
-roblox-studio-hub info <studioId>
+studio-hub info <studioId>
 ```
 
 ### 4. Report Status
@@ -71,17 +71,17 @@ Format the status report for the user:
    Server: Not running
    
    To start:
-   roblox-studio-hub start    # If installed as service
-   roblox-studio-hub serve    # Manual foreground mode
+   studio-hub start    # If installed as service
+   studio-hub serve    # Manual foreground mode
 ```
 
 ## CLI Commands Reference
 
 | Command | Description |
 |---------|-------------|
-| `roblox-studio-hub status` | Check Hub service status |
-| `roblox-studio-hub list` | List all connected Studios |
-| `roblox-studio-hub info <studioId>` | Show Studio details |
-| `roblox-studio-hub logs <studioId>` | View Studio logs |
+| `studio-hub status` | Check Hub service status |
+| `studio-hub list` | List all connected Studios |
+| `studio-hub info <studioId>` | Show Studio details |
+| `studio-hub logs <studioId>` | View Studio logs |
 
 All commands support `-h` for help.

@@ -25,7 +25,7 @@ async function getService(): Promise<any> {
   return new Service({
     name: "RobloxStudioHub",
     description:
-      "Roblox Studio Hub - WebSocket hub for managing multiple Roblox Studio instances",
+      "Studio Hub - WebSocket hub for managing multiple Roblox Studio instances",
     script: path.join(__dirname, "..", "index.js"),
     scriptOptions: "serve",
     env: [{ name: "STUDIO_HUB_PORT", value: String(PORT) }],
@@ -108,9 +108,9 @@ export function showServiceHelp(cmd: string): void {
   };
 
   console.log(`
-Roblox Studio Hub - ${cmd} 命令
+Studio Hub - ${cmd} 命令
 
-用法: roblox-studio-hub ${cmd}
+用法: studio-hub ${cmd}
 
 描述:
   ${descriptions[cmd]}
@@ -120,6 +120,6 @@ Roblox Studio Hub - ${cmd} 命令
   - macOS/Linux: 需要使用 sudo 运行
 
 示例:
-  roblox-studio-hub ${cmd}
+  studio-hub ${cmd}
 `);
 }

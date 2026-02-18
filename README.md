@@ -1,15 +1,15 @@
-# Roblox Studio Hub
+# Studio Hub
 
 Roblox Studio 的外部编程接口。从命令行、HTTP API 或 AI 代理（MCP）控制 Roblox Studio。
 
 ```bash
 # 一次性模式：打开 Studio → 执行 → 输出结果 → 退出
-roblox-studio-hub run MyGame.rbxl execute '{"code":"return workspace:GetChildren()"}'
+studio-hub run MyGame.rbxl execute '{"code":"return workspace:GetChildren()"}'
 
 # 交互模式：先启动服务 + 打开 Studio，然后反复调用
-roblox-studio-hub serve &
-roblox-studio-hub open MyGame.rbxl
-roblox-studio-hub exec execute '{"code":"return 1+1"}'
+studio-hub serve &
+studio-hub open MyGame.rbxl
+studio-hub exec execute '{"code":"return 1+1"}'
 
 # 通过 HTTP API 调用任意方法
 curl -X POST http://localhost:35888/api/studios/local:MyGame/call \
@@ -21,7 +21,7 @@ curl -X POST http://localhost:35888/api/studios/local:MyGame/call \
 
 Roblox Studio 是一个封闭的桌面应用，没有官方的外部编程接口。你无法从终端、脚本或 AI 工具直接操作 Studio 里的内容。
 
-Roblox Studio Hub 在 Studio 内部注入一个轻量 Runtime 框架，通过 WebSocket 与外部的 Hub 服务通信。Hub 将 Studio 的能力暴露为三种接口：
+Studio Hub 在 Studio 内部注入一个轻量 Runtime 框架，通过 WebSocket 与外部的 Hub 服务通信。Hub 将 Studio 的能力暴露为三种接口：
 
 - **CLI** — 命令行直接操作
 - **HTTP API** — 任何语言/工具都可以调用
@@ -69,13 +69,13 @@ aftman add lune-org/lune
 ### 第一步：安装 Hub
 
 ```bash
-npm install -g @white-dragon-tools/roblox-studio-hub
+npm install -g @demiforge/studio-hub
 ```
 
 验证安装：
 
 ```bash
-roblox-studio-hub --help
+studio-hub --help
 ```
 
 ### 第二步：安装 Studio Plugin
@@ -83,7 +83,7 @@ roblox-studio-hub --help
 Studio Plugin 是运行在 Roblox Studio 内部的 UI 插件，负责与 Hub 建立 WebSocket 连接。
 
 ```bash
-roblox-studio-hub install-plugin
+studio-hub install-plugin
 ```
 
 这会将 `StudioHubPlugin.rbxm` 复制到你的 Roblox Studio 插件目录：
@@ -99,17 +99,17 @@ Hub 的能力由插件提供。内置插件包含两个核心功能：执行 Lua
 
 ```bash
 # 添加官方 Marketplace
-roblox-studio-hub marketplace add white-dragon-tools/roblox-studio-hub
+studio-hub marketplace add demiforge/studio-hub
 
 # 安装内置插件
-roblox-studio-hub plugin install execute
-roblox-studio-hub plugin install get-studio-info
+studio-hub plugin install execute
+studio-hub plugin install get-studio-info
 ```
 
 确认已安装：
 
 ```bash
-roblox-studio-hub plugin list
+studio-hub plugin list
 ```
 
 输出：
@@ -131,20 +131,20 @@ roblox-studio-hub plugin list
 **终端 1** — 启动 Hub 服务：
 
 ```bash
-roblox-studio-hub serve
+studio-hub serve
 ```
 
 输出：
 
 ```
-🐉 Roblox Studio Hub running at http://localhost:35888
+🐉 Studio Hub running at http://localhost:35888
    WebSocket ws://localhost:35888
 ```
 
 **终端 2** — 注入 Runtime 并打开 Studio：
 
 ```bash
-roblox-studio-hub open MyGame.rbxl
+studio-hub open MyGame.rbxl
 ```
 
 这个命令会：
@@ -159,13 +159,13 @@ Studio 启动后，Plugin 会自动通过 WebSocket 连接到 Hub。在 Studio �
 
 ```bash
 # 执行 Lua 代码（execute 是插件提供的工具名）
-roblox-studio-hub exec execute '{"code":"return 1 + 1"}'
+studio-hub exec execute '{"code":"return 1 + 1"}'
 
 # 执行 Lua 文件（通过 x-file 协议）
-roblox-studio-hub exec execute '{"code":"file:///path/to/script.lua"}'
+studio-hub exec execute '{"code":"file:///path/to/script.lua"}'
 
 # 获取 Studio 信息（getStudioInfo 是另一个插件工具）
-roblox-studio-hub exec getStudioInfo
+studio-hub exec getStudioInfo
 ```
 
 ### 方式二：一次性模式（适合自动化脚本）
@@ -173,20 +173,20 @@ roblox-studio-hub exec getStudioInfo
 一次性模式自动完成完整流程：打开 Studio → 等待连接 → 调用方法 → 输出结果 → 退出。
 
 ```bash
-roblox-studio-hub run MyGame.rbxl execute '{"code":"return 1+1"}'
+studio-hub run MyGame.rbxl execute '{"code":"return 1+1"}'
 ```
 
 状态信息输出到 stderr，结果输出到 stdout，便于管道组合：
 
 ```bash
 # 将结果保存到文件
-roblox-studio-hub run MyGame.rbxl execute '{"code":"return workspace:GetChildren()"}' > result.json
+studio-hub run MyGame.rbxl execute '{"code":"return workspace:GetChildren()"}' > result.json
 
 # 从 stdin 传参
-echo '{"code":"return game.PlaceId"}' | roblox-studio-hub run MyGame.rbxl execute
+echo '{"code":"return game.PlaceId"}' | studio-hub run MyGame.rbxl execute
 
 # 执行文件（配合 x-file 协议）
-roblox-studio-hub run MyGame.rbxl execute '{"code":"file:///path/to/script.lua"}'
+studio-hub run MyGame.rbxl execute '{"code":"file:///path/to/script.lua"}'
 ```
 
 ### 方式三：开机自启（后台服务）
@@ -195,15 +195,15 @@ roblox-studio-hub run MyGame.rbxl execute '{"code":"file:///path/to/script.lua"}
 
 ```bash
 # 注册为系统服务并启动
-sudo roblox-studio-hub install
-roblox-studio-hub start
+sudo studio-hub install
+studio-hub start
 
 # 查看状态
-roblox-studio-hub status
+studio-hub status
 
 # 停止 / 卸载
-roblox-studio-hub stop
-sudo roblox-studio-hub uninstall
+studio-hub stop
+sudo studio-hub uninstall
 ```
 
 平台支持：
@@ -223,7 +223,7 @@ sudo roblox-studio-hub uninstall
 启动 Hub 服务（前台运行）。
 
 ```bash
-roblox-studio-hub serve
+studio-hub serve
 ```
 
 Hub 启动后监听 HTTP + WebSocket 请求，等待 Studio 连接。
@@ -233,7 +233,7 @@ Hub 启动后监听 HTTP + WebSocket 请求，等待 Studio 连接。
 注入 Runtime 并打开 Roblox Studio。
 
 ```bash
-roblox-studio-hub open <place.rbxl> [options]
+studio-hub open <place.rbxl> [options]
 ```
 
 **选项：**
@@ -247,16 +247,16 @@ roblox-studio-hub open <place.rbxl> [options]
 
 ```bash
 # 基本用法
-roblox-studio-hub open MyGame.rbxl
+studio-hub open MyGame.rbxl
 
 # 加载本地开发插件
-roblox-studio-hub open MyGame.rbxl --plugin-dir ./my-plugin
+studio-hub open MyGame.rbxl --plugin-dir ./my-plugin
 
 # 加载多个插件目录
-roblox-studio-hub open MyGame.rbxl -p ./plugin-a -p ./plugin-b
+studio-hub open MyGame.rbxl -p ./plugin-a -p ./plugin-b
 
 # 指定端口
-roblox-studio-hub open MyGame.rbxl --port 35999
+studio-hub open MyGame.rbxl --port 35999
 ```
 
 **注入过程说明：**
@@ -265,7 +265,7 @@ roblox-studio-hub open MyGame.rbxl --port 35999
 
 ```
 ReplicatedStorage
-└── .roblox-studio-hub (ModuleScript)    ← Runtime 框架
+└── .studio-hub (ModuleScript)    ← Runtime 框架
     └── plugins/ (Folder)                ← 已安装的插件
         ├── execute
         └── get-studio-info
@@ -276,7 +276,7 @@ ReplicatedStorage
 一次性模式：打开 Studio → 等待连接 → 调用方法 → 输出结果 → 退出。
 
 ```bash
-roblox-studio-hub run <place.rbxl> <method> [paramsJSON]
+studio-hub run <place.rbxl> <method> [paramsJSON]
 ```
 
 **参数：**
@@ -293,16 +293,16 @@ roblox-studio-hub run <place.rbxl> <method> [paramsJSON]
 
 ```bash
 # 执行代码
-roblox-studio-hub run MyGame.rbxl execute '{"code":"return 1+1"}'
+studio-hub run MyGame.rbxl execute '{"code":"return 1+1"}'
 
 # 获取 Studio 信息
-roblox-studio-hub run MyGame.rbxl getStudioInfo '{}'
+studio-hub run MyGame.rbxl getStudioInfo '{}'
 
 # 从 stdin 传参
-cat params.json | roblox-studio-hub run MyGame.rbxl execute
+cat params.json | studio-hub run MyGame.rbxl execute
 
 # 执行文件
-roblox-studio-hub run MyGame.rbxl execute '{"code":"file:///path/to/script.lua"}'
+studio-hub run MyGame.rbxl execute '{"code":"file:///path/to/script.lua"}'
 ```
 
 ### hub exec
@@ -312,7 +312,7 @@ roblox-studio-hub run MyGame.rbxl execute '{"code":"file:///path/to/script.lua"}
 参数与 `hub run` 对齐，区别是 `exec` 不需要指定 place 文件（Studio 已打开）。
 
 ```bash
-roblox-studio-hub exec <method> [paramsJSON] [options]
+studio-hub exec <method> [paramsJSON] [options]
 ```
 
 **参数：**
@@ -337,31 +337,31 @@ roblox-studio-hub exec <method> [paramsJSON] [options]
 | `local:<placeName>` | 本地 .rbxl 文件（文件名） | `local:MyGame.rbxl` |
 | `path:<absolutePath>` | 本地 .rbxl 文件（绝对路径） | `path:/Users/me/MyGame.rbxl` |
 
-使用 `roblox-studio-hub list` 可以查看当前所有已连接 Studio 的 ID。
+使用 `studio-hub list` 可以查看当前所有已连接 Studio 的 ID。
 
 **示例：**
 
 ```bash
 # edit 模式 — 执行 Lua 代码
-roblox-studio-hub exec execute '{"code":"return 1+1"}'
+studio-hub exec execute '{"code":"return 1+1"}'
 
 # edit 模式 — 执行本地文件（x-file 协议，Hub 自动读取文件内容）
-roblox-studio-hub exec execute '{"code":"file:///path/to/script.lua"}'
+studio-hub exec execute '{"code":"file:///path/to/script.lua"}'
 
 # edit 模式 — 获取 Studio 环境信息
-roblox-studio-hub exec getStudioInfo
+studio-hub exec getStudioInfo
 
 # play 模式 — 在服务端执行
-roblox-studio-hub exec execute '{"code":"return game.ServerStorage:GetChildren()"}' --target server
+studio-hub exec execute '{"code":"return game.ServerStorage:GetChildren()"}' --target server
 
 # play 模式 — 在客户端执行
-roblox-studio-hub exec execute '{"code":"return game.Players.LocalPlayer.Name"}' --target client
+studio-hub exec execute '{"code":"return game.Players.LocalPlayer.Name"}' --target client
 
 # 从 stdin 传参
-echo '{"code":"return game.PlaceId"}' | roblox-studio-hub exec execute
+echo '{"code":"return game.PlaceId"}' | studio-hub exec execute
 
 # 多 Studio 场景：指定目标
-roblox-studio-hub exec execute '{"code":"return 1+1"}' --studio local:MyGame.rbxl
+studio-hub exec execute '{"code":"return 1+1"}' --studio local:MyGame.rbxl
 ```
 
 **`run` 与 `exec` 对比：**
@@ -379,19 +379,19 @@ roblox-studio-hub exec execute '{"code":"return 1+1"}' --studio local:MyGame.rbx
 
 ```bash
 # Hub 服务状态（版本、运行时间、平台信息）
-roblox-studio-hub status
+studio-hub status
 
 # 列出所有已连接的 Studio
-roblox-studio-hub list
+studio-hub list
 
 # 查看单个 Studio 详情（方法列表、gameState 等）
-roblox-studio-hub info local:MyGame
+studio-hub info local:MyGame
 
 # 查看 Studio 日志（默认 100 条）
-roblox-studio-hub logs local:MyGame
+studio-hub logs local:MyGame
 
 # 查看最近 50 条日志
-roblox-studio-hub logs local:MyGame -n 50
+studio-hub logs local:MyGame -n 50
 ```
 
 ### hub plugin
@@ -400,43 +400,43 @@ roblox-studio-hub logs local:MyGame -n 50
 
 ```bash
 # 列出已安装插件
-roblox-studio-hub plugin list
+studio-hub plugin list
 
 # 从 Marketplace 搜索插件
-roblox-studio-hub plugin search
-roblox-studio-hub plugin search execute
+studio-hub plugin search
+studio-hub plugin search execute
 
 # 从 Marketplace 安装
-roblox-studio-hub plugin install execute
+studio-hub plugin install execute
 
 # 从 GitHub 仓库安装
-roblox-studio-hub plugin install owner/repo
+studio-hub plugin install owner/repo
 
 # 卸载
-roblox-studio-hub plugin uninstall execute
+studio-hub plugin uninstall execute
 
 # 更新全部插件
-roblox-studio-hub plugin update
+studio-hub plugin update
 
 # 更新指定插件
-roblox-studio-hub plugin update execute
+studio-hub plugin update execute
 ```
 
-插件安装到 `~/.roblox-studio-hub/plugins/` 目录，并记录在 `plugins.lock.json` 中。
+插件安装到 `~/.studio-hub/plugins/` 目录，并记录在 `plugins.lock.json` 中。
 
 ### hub marketplace
 
-管理插件市场源。Marketplace 是一个包含 `.roblox-studio-hub-plugin/marketplace.json` 的 Git 仓库。
+管理插件市场源。Marketplace 是一个包含 `.studio-hub-plugin/marketplace.json` 的 Git 仓库。
 
 ```bash
 # 添加 Marketplace
-roblox-studio-hub marketplace add white-dragon-tools/roblox-studio-hub
+studio-hub marketplace add demiforge/studio-hub
 
 # 列出已添加的 Marketplace
-roblox-studio-hub marketplace list
+studio-hub marketplace list
 
 # 移除 Marketplace
-roblox-studio-hub marketplace remove white-dragon-tools/roblox-studio-hub
+studio-hub marketplace remove demiforge/studio-hub
 ```
 
 ### hub mcp
@@ -444,7 +444,7 @@ roblox-studio-hub marketplace remove white-dragon-tools/roblox-studio-hub
 启动 MCP Server（stdio 传输），供 Claude Code 等 AI 工具使用。详见 [MCP 集成](#mcp-集成ai-代理) 章节。
 
 ```bash
-roblox-studio-hub mcp
+studio-hub mcp
 ```
 
 ### hub update
@@ -452,7 +452,7 @@ roblox-studio-hub mcp
 更新 Hub 到最新版本。如果 Hub 正在以系统服务运行，会自动重启。
 
 ```bash
-roblox-studio-hub update
+studio-hub update
 ```
 
 ---
@@ -714,10 +714,10 @@ Hub 内置 MCP（Model Context Protocol）Server，可以让 Claude Code 等 AI 
 
 ```json
 {
-  "name": "roblox-studio-hub",
+  "name": "studio-hub",
   "version": "0.4.0",
   "mcp": {
-    "command": "roblox-studio-hub",
+    "command": "studio-hub",
     "args": ["mcp"]
   }
 }
@@ -738,12 +738,12 @@ MCP Server 启动时会使用与 `hub open` 相同的三级插件发现机制。
 
 ```
 项目 A（RPG 游戏）
-  .roblox-studio-hub/plugins/
+  .studio-hub/plugins/
     quest-editor/      → MCP 暴露 questEditor 工具
     npc-inspector/     → MCP 暴露 inspectNPC 工具
 
 项目 B（赛车游戏）
-  .roblox-studio-hub/plugins/
+  .studio-hub/plugins/
     track-builder/     → MCP 暴露 buildTrack 工具
     physics-debug/     → MCP 暴露 debugPhysics 工具
 ```
@@ -772,7 +772,7 @@ MCP 调用中有两个特殊参数，Hub 提取后不转发给工具：
 ### 手动测试 MCP Server
 
 ```bash
-roblox-studio-hub mcp
+studio-hub mcp
 ```
 
 这会启动一个 stdio 传输的 MCP Server，你可以用任何 MCP 客户端连接。
@@ -802,12 +802,12 @@ context: `both`，target: `["server", "client"]`
 
 ```bash
 # edit 模式 — 直接执行，无需 target
-roblox-studio-hub exec execute '{"code":"return workspace:GetChildren()"}'
-roblox-studio-hub exec execute '{"code":"game.Lighting.ClockTime = 12"}'
+studio-hub exec execute '{"code":"return workspace:GetChildren()"}'
+studio-hub exec execute '{"code":"game.Lighting.ClockTime = 12"}'
 
 # play 模式 — 通过 --target 指定执行环境
-roblox-studio-hub exec execute '{"code":"return game.ServerStorage:GetChildren()"}' --target server
-roblox-studio-hub exec execute '{"code":"return game.Players.LocalPlayer.Name"}' --target client
+studio-hub exec execute '{"code":"return game.ServerStorage:GetChildren()"}' --target server
+studio-hub exec execute '{"code":"return game.Players.LocalPlayer.Name"}' --target client
 ```
 
 #### startGame
@@ -821,8 +821,8 @@ roblox-studio-hub exec execute '{"code":"return game.Players.LocalPlayer.Name"}'
 context: `edit` — 从编辑模式启动游戏。
 
 ```bash
-roblox-studio-hub exec startGame
-roblox-studio-hub exec startGame '{"mode":"run"}'
+studio-hub exec startGame
+studio-hub exec startGame '{"mode":"run"}'
 ```
 
 #### stopGame
@@ -832,7 +832,7 @@ roblox-studio-hub exec startGame '{"mode":"run"}'
 context: `play` — 游戏运行时才能停止。
 
 ```bash
-roblox-studio-hub exec stopGame
+studio-hub exec stopGame
 ```
 
 #### getStudioInfo
@@ -862,24 +862,24 @@ context: `both` — 任何状态下都可调用。
 
 ```bash
 # 1. 打开 Studio
-roblox-studio-hub open MyGame.rbxl
+studio-hub open MyGame.rbxl
 
 # 2. 编辑模式 — 直接操作，无需 target
-roblox-studio-hub exec execute '{"code":"return workspace:GetChildren()"}'
-roblox-studio-hub exec getStudioInfo
+studio-hub exec execute '{"code":"return workspace:GetChildren()"}'
+studio-hub exec getStudioInfo
 
 # 3. 启动游戏（server + client）
-roblox-studio-hub exec startGame
+studio-hub exec startGame
 
 # 4. 游戏运行中 — 通过 --target 指定执行环境
-roblox-studio-hub exec execute '{"code":"return game.Stats.DataReceiveKbps"}' --target server
-roblox-studio-hub exec execute '{"code":"return game.Players.LocalPlayer.Name"}' --target client
+studio-hub exec execute '{"code":"return game.Stats.DataReceiveKbps"}' --target server
+studio-hub exec execute '{"code":"return game.Players.LocalPlayer.Name"}' --target client
 
 # 5. 停止游戏，回到编辑模式
-roblox-studio-hub exec stopGame
+studio-hub exec stopGame
 
 # 6. 再次在编辑模式操作（无需 target）
-roblox-studio-hub exec execute '{"code":"return workspace:GetChildren()"}'
+studio-hub exec execute '{"code":"return workspace:GetChildren()"}'
 ```
 
 **工具有两个维度的约束：**
@@ -915,7 +915,7 @@ startGame 的启动模式决定可用的 target：
 
 ```
 my-plugin/
-├── .roblox-studio-hub-plugin/
+├── .studio-hub-plugin/
 │   └── plugin.json         # 分发元数据 + MCP 工具描述
 ├── default.project.json    # Rojo 构建配置
 ├── src/
@@ -926,9 +926,9 @@ my-plugin/
     └── dist/               # 构建产物，Hub 直接 serve
 ```
 
-`.roblox-studio-hub-plugin/` 是插件的分发标识，类似 Claude Code 的 `.claude-plugin/`。Hub 通过这个目录识别一个仓库/目录是 Hub 插件。
+`.studio-hub-plugin/` 是插件的分发标识，类似 Claude Code 的 `.claude-plugin/`。Hub 通过这个目录识别一个仓库/目录是 Hub 插件。
 
-#### .roblox-studio-hub-plugin/plugin.json
+#### .studio-hub-plugin/plugin.json
 
 ```json
 {
@@ -1177,10 +1177,10 @@ Hub 采用三级插件发现，灵感来自 Claude Code 的多级配置发现。
 
 ```
 全局插件（最低优先级）
-  ~/.roblox-studio-hub/plugins/
+  ~/.studio-hub/plugins/
     ↓ 被覆盖
 项目插件
-  <project>/.roblox-studio-hub/plugins/
+  <project>/.studio-hub/plugins/
     ↓ 被覆盖
 CLI 插件（最高优先级）
   --plugin-dir ./path
@@ -1190,24 +1190,24 @@ CLI 插件（最高优先级）
 
 #### 全局插件
 
-通过 `hub plugin install` 安装到 `~/.roblox-studio-hub/plugins/`，所有项目共享。
+通过 `hub plugin install` 安装到 `~/.studio-hub/plugins/`，所有项目共享。
 
 ```bash
-roblox-studio-hub plugin install execute
-roblox-studio-hub plugin install get-studio-info
+studio-hub plugin install execute
+studio-hub plugin install get-studio-info
 ```
 
 #### 项目插件
 
-在项目根目录创建 `.roblox-studio-hub/` 目录，放置项目专属插件和配置：
+在项目根目录创建 `.studio-hub/` 目录，放置项目专属插件和配置：
 
 ```
 my-roblox-game/
-├── .roblox-studio-hub/
+├── .studio-hub/
 │   ├── hub.json               # 项目级 Hub 配置
 │   └── plugins/
 │       ├── game-inspector/    # 项目专属插件
-│       │   ├── .roblox-studio-hub-plugin/
+│       │   ├── .studio-hub-plugin/
 │       │   │   └── plugin.json
 │       │   ├── default.project.json
 │       │   └── src/init.lua
@@ -1234,13 +1234,13 @@ my-roblox-game/
 
 `hub.json` 的 `plugins.dependencies` 声明项目需要的全局/远程插件。`hub open` 时自动检查这些依赖是否已安装，未安装则提示用户安装。
 
-**自动检测**：`hub open` 会自动在 place 文件所在目录及其祖先目录中查找 `.roblox-studio-hub/`，类似 `.git` 的查找机制：
+**自动检测**：`hub open` 会自动在 place 文件所在目录及其祖先目录中查找 `.studio-hub/`，类似 `.git` 的查找机制：
 
 ```bash
-# 假设项目结构：/Users/me/projects/my-game/.roblox-studio-hub/
+# 假设项目结构：/Users/me/projects/my-game/.studio-hub/
 cd /Users/me/projects/my-game/levels
-roblox-studio-hub open level1.rbxl
-# → 自动发现 ../.roblox-studio-hub/，加载项目插件
+studio-hub open level1.rbxl
+# → 自动发现 ../.studio-hub/，加载项目插件
 ```
 
 #### CLI 插件
@@ -1248,22 +1248,22 @@ roblox-studio-hub open level1.rbxl
 通过 `--plugin-dir` 临时加载，优先级最高，适合开发调试：
 
 ```bash
-roblox-studio-hub open MyGame.rbxl --plugin-dir ./my-plugin-dev
+studio-hub open MyGame.rbxl --plugin-dir ./my-plugin-dev
 ```
 
 #### 合并规则
 
 `hub open` 执行时的完整合并流程：
 
-1. 加载全局插件（`~/.roblox-studio-hub/plugins/`）
-2. 向上查找 `.roblox-studio-hub/`，加载项目插件
+1. 加载全局插件（`~/.studio-hub/plugins/`）
+2. 向上查找 `.studio-hub/`，加载项目插件
 3. 加载 `--plugin-dir` 指定的插件
 4. 按名称去重，后加载的覆盖先加载的
 5. 编译合并后的插件集并注入到 place 文件
 
 ### 发布插件
 
-1. 创建 GitHub 仓库，包含 `.roblox-studio-hub-plugin/plugin.json` + Rojo 项目 + Lua 源码
+1. 创建 GitHub 仓库，包含 `.studio-hub-plugin/plugin.json` + Rojo 项目 + Lua 源码
 2. 将仓库添加到 Marketplace（见下节），或直接通过 `hub plugin install owner/repo` 安装
 3. 其他用户通过 `hub plugin install your-name/your-repo` 安装
 
@@ -1271,7 +1271,7 @@ roblox-studio-hub open MyGame.rbxl --plugin-dir ./my-plugin-dev
 
 ```
 my-plugin/                           ← 仓库根目录
-├── .roblox-studio-hub-plugin/
+├── .studio-hub-plugin/
 │   └── plugin.json                  # Hub 通过此文件识别这是一个插件
 ├── default.project.json
 └── src/
@@ -1282,14 +1282,14 @@ my-plugin/                           ← 仓库根目录
 
 ## Marketplace
 
-Marketplace 是一个 Git 仓库，通过 `.roblox-studio-hub-plugin/marketplace.json` 索引和分发插件。
+Marketplace 是一个 Git 仓库，通过 `.studio-hub-plugin/marketplace.json` 索引和分发插件。
 
 **两个约定路径**（类似 Claude Code 的 `.claude-plugin/`）：
 
 | 文件 | 含义 |
 |------|------|
-| `.roblox-studio-hub-plugin/plugin.json` | 这个仓库是一个插件 |
-| `.roblox-studio-hub-plugin/marketplace.json` | 这个仓库是一个市场 |
+| `.studio-hub-plugin/plugin.json` | 这个仓库是一个插件 |
+| `.studio-hub-plugin/marketplace.json` | 这个仓库是一个市场 |
 
 一个仓库可以同时是插件和市场（两个文件都有）。
 
@@ -1326,7 +1326,7 @@ Marketplace 是一个 Git 仓库，通过 `.roblox-studio-hub-plugin/marketplace
 | 格式 | 说明 | 示例 |
 |------|------|------|
 | 相对路径 | 插件源码在 Marketplace 仓库内 | `./plugin-a` |
-| `owner/repo` | GitHub 仓库 | `white-dragon-tools/my-plugin` |
+| `owner/repo` | GitHub 仓库 | `demiforge/my-plugin` |
 | Git URL | 任意 Git 仓库 | `https://github.com/...` |
 
 ### 官方 Marketplace
@@ -1334,13 +1334,13 @@ Marketplace 是一个 Git 仓库，通过 `.roblox-studio-hub-plugin/marketplace
 Hub 仓库本身就是官方 Marketplace：
 
 ```
-white-dragon-tools/roblox-studio-hub/
-├── .roblox-studio-hub-plugin/
+demiforge/studio-hub/
+├── .studio-hub-plugin/
 │   └── marketplace.json              # 官方市场索引
 ├── packages/
 │   ├── plugins/
 │   │   ├── execute/                  # source: "../packages/plugins/execute"
-│   │   │   ├── .roblox-studio-hub-plugin/
+│   │   │   ├── .studio-hub-plugin/
 │   │   │   │   └── plugin.json
 │   │   │   ├── default.project.json
 │   │   │   └── src/
@@ -1353,7 +1353,7 @@ white-dragon-tools/roblox-studio-hub/
 ### 创建自己的 Marketplace
 
 1. 创建 Git 仓库
-2. 添加 `.roblox-studio-hub-plugin/marketplace.json`
+2. 添加 `.studio-hub-plugin/marketplace.json`
 3. 内联插件放在仓库中，用相对路径引用；外部插件用 `owner/repo` 引用
 4. 推送到 GitHub
 5. 用户通过 `hub marketplace add owner/repo` 添加
@@ -1362,13 +1362,13 @@ white-dragon-tools/roblox-studio-hub/
 
 ```bash
 # 添加
-roblox-studio-hub marketplace add white-dragon-tools/roblox-studio-hub
+studio-hub marketplace add demiforge/studio-hub
 
 # 列出
-roblox-studio-hub marketplace list
+studio-hub marketplace list
 
 # 移除
-roblox-studio-hub marketplace remove white-dragon-tools/roblox-studio-hub
+studio-hub marketplace remove demiforge/studio-hub
 ```
 
 ---
@@ -1440,7 +1440,7 @@ Hub 内置 Web 界面，访问 `http://localhost:35888` 即可使用。
 
 ```
 ┌─────────────────────────────────────────────────────┐
-│  🐉 Roblox Studio Hub                    ● 已连接   │
+│  🐉 Studio Hub                    ● 已连接   │
 ├──────────────┬──────────────────────────────────────┤
 │              │  工具: [execute ▾] [getStudioInfo]    │
 │  Studio 列表  │                                      │
@@ -1507,8 +1507,8 @@ Hub 加载 `/plugins/<pluginName>/tools/ecs` 到 iframe。自定义页面与 Hub
 ## 项目结构
 
 ```
-roblox-studio-hub/
-├── .roblox-studio-hub-plugin/
+studio-hub/
+├── .studio-hub-plugin/
 │   └── marketplace.json              # 官方 Marketplace 索引
 ├── packages/
 │   ├── hub/                  # Hub 服务（TypeScript，npm 发布）
@@ -1538,12 +1538,12 @@ roblox-studio-hub/
 │   │   └── default.project.json
 │   ├── plugins/              # 官方插件
 │   │   ├── execute/
-│   │   │   ├── .roblox-studio-hub-plugin/
+│   │   │   ├── .studio-hub-plugin/
 │   │   │   │   └── plugin.json
 │   │   │   ├── default.project.json
 │   │   │   └── src/
 │   │   └── get-studio-info/
-│   │       ├── .roblox-studio-hub-plugin/
+│   │       ├── .studio-hub-plugin/
 │   │       │   └── plugin.json
 │   │       ├── default.project.json
 │   │       └── src/
@@ -1570,7 +1570,7 @@ roblox-studio-hub/
 
 ### Studio 未连接到 Hub
 
-1. 确认 Hub 服务正在运行：`roblox-studio-hub status`
+1. 确认 Hub 服务正在运行：`studio-hub status`
 2. 在 Studio 中点击 "Hub" 按钮查看连接状态
 3. 检查端口号是否一致（Studio Plugin 默认连接 35888）
 4. 如果使用了 `--port`，确保 Studio Plugin 中的端口匹配
@@ -1585,13 +1585,13 @@ lsof -ti:35888
 kill $(lsof -ti:35888)
 
 # 或使用其他端口
-STUDIO_HUB_PORT=35999 roblox-studio-hub serve
+STUDIO_HUB_PORT=35999 studio-hub serve
 ```
 
 ### Plugin 加载失败
 
-1. 确认已安装插件：`roblox-studio-hub plugin list`
-2. 重新注入 Runtime：`roblox-studio-hub open MyGame.rbxl`
+1. 确认已安装插件：`studio-hub plugin list`
+2. 重新注入 Runtime：`studio-hub open MyGame.rbxl`
 3. 检查 Studio 输出窗口的错误日志
 
 ### Play 模式下执行代码
@@ -1599,7 +1599,7 @@ STUDIO_HUB_PORT=35999 roblox-studio-hub serve
 Play 模式下 execute 自动切换为脚本注入方式，需要指定 `--target`：
 
 ```bash
-roblox-studio-hub exec execute '{"code":"return 1+1"}' --target server
+studio-hub exec execute '{"code":"return 1+1"}' --target server
 ```
 
 如果忘记指定 target，Hub 会返回错误提示。
@@ -1609,7 +1609,7 @@ roblox-studio-hub exec execute '{"code":"return 1+1"}' --target server
 每个方法声明了可用的上下文。如果 Studio 处于 Play 模式而方法要求 edit 上下文，需要先停止 Play 再调用。查看方法的 context 声明：
 
 ```bash
-roblox-studio-hub info local:MyGame
+studio-hub info local:MyGame
 ```
 
 ---

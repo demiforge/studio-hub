@@ -33,11 +33,11 @@ describe("hubPaths", () => {
       expect(getHubRoot()).toBe(localHubDir);
     });
 
-    it(".local-hub 不存在时回退到 ~/.roblox-studio-hub", () => {
+    it(".local-hub 不存在时回退到 ~/.studio-hub", () => {
       // tmpDir 里没有 .local-hub
       vi.spyOn(process, "cwd").mockReturnValue(tmpDir);
 
-      const expected = path.join(os.homedir(), ".roblox-studio-hub");
+      const expected = path.join(os.homedir(), ".studio-hub");
       expect(getHubRoot()).toBe(expected);
     });
   });

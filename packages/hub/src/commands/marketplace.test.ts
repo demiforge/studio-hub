@@ -108,17 +108,13 @@ describe("marketplace CLI commands", () => {
         if (typeof cmd === "string" && cmd.includes("git clone")) {
           // 创建缓存目录和 .git 标记
           fs.mkdirSync(path.join(cacheDir, ".git"), { recursive: true });
-          fs.mkdirSync(path.join(cacheDir, ".roblox-studio-hub-plugin"), {
+          fs.mkdirSync(path.join(cacheDir, ".studio-hub-plugin"), {
             recursive: true,
           });
 
           // 创建 marketplace.json
           fs.writeFileSync(
-            path.join(
-              cacheDir,
-              ".roblox-studio-hub-plugin",
-              "marketplace.json",
-            ),
+            path.join(cacheDir, ".studio-hub-plugin", "marketplace.json"),
             JSON.stringify(
               {
                 name: "Test Marketplace",
@@ -225,11 +221,11 @@ describe("marketplace CLI commands", () => {
 
       // 预先创建缓存目录和 .git
       fs.mkdirSync(path.join(cacheDir, ".git"), { recursive: true });
-      fs.mkdirSync(path.join(cacheDir, ".roblox-studio-hub-plugin"), {
+      fs.mkdirSync(path.join(cacheDir, ".studio-hub-plugin"), {
         recursive: true,
       });
       fs.writeFileSync(
-        path.join(cacheDir, ".roblox-studio-hub-plugin", "marketplace.json"),
+        path.join(cacheDir, ".studio-hub-plugin", "marketplace.json"),
         JSON.stringify({
           name: "Existing Marketplace",
           plugins: [],
@@ -269,11 +265,11 @@ describe("marketplace CLI commands", () => {
 
       // 预先创建缓存
       fs.mkdirSync(path.join(cacheDir, ".git"), { recursive: true });
-      fs.mkdirSync(path.join(cacheDir, ".roblox-studio-hub-plugin"), {
+      fs.mkdirSync(path.join(cacheDir, ".studio-hub-plugin"), {
         recursive: true,
       });
       fs.writeFileSync(
-        path.join(cacheDir, ".roblox-studio-hub-plugin", "marketplace.json"),
+        path.join(cacheDir, ".studio-hub-plugin", "marketplace.json"),
         JSON.stringify({
           name: "Cached Marketplace",
           plugins: [],
@@ -922,12 +918,12 @@ describe("marketplace CLI commands", () => {
 
       mockExecSync.mockImplementation(() => {
         fs.mkdirSync(path.join(cacheDir, ".git"), { recursive: true });
-        fs.mkdirSync(path.join(cacheDir, ".roblox-studio-hub-plugin"), {
+        fs.mkdirSync(path.join(cacheDir, ".studio-hub-plugin"), {
           recursive: true,
         });
         // 写入损坏的 marketplace.json
         fs.writeFileSync(
-          path.join(cacheDir, ".roblox-studio-hub-plugin", "marketplace.json"),
+          path.join(cacheDir, ".studio-hub-plugin", "marketplace.json"),
           "{invalid",
         );
       });
@@ -948,7 +944,7 @@ describe("marketplace CLI commands", () => {
         force: true,
       });
 
-      // 需要重新创建 .local-hub，否则 detectHubRoot() 会切换到 ~/.roblox-studio-hub
+      // 需要重新创建 .local-hub，否则 detectHubRoot() 会切换到 ~/.studio-hub
       fs.mkdirSync(path.join(tmpDir, ".local-hub"), { recursive: true });
 
       const ownerRepo = "test/new-dir";
@@ -963,11 +959,11 @@ describe("marketplace CLI commands", () => {
       mockExecSync.mockImplementation(() => {
         // git clone 会创建缓存目录
         fs.mkdirSync(path.join(cacheDir, ".git"), { recursive: true });
-        fs.mkdirSync(path.join(cacheDir, ".roblox-studio-hub-plugin"), {
+        fs.mkdirSync(path.join(cacheDir, ".studio-hub-plugin"), {
           recursive: true,
         });
         fs.writeFileSync(
-          path.join(cacheDir, ".roblox-studio-hub-plugin", "marketplace.json"),
+          path.join(cacheDir, ".studio-hub-plugin", "marketplace.json"),
           JSON.stringify({
             name: "New Marketplace",
             plugins: [],
@@ -1014,7 +1010,7 @@ describe("marketplace CLI commands", () => {
       expect(results).toHaveLength(0);
     });
 
-    it("应当优先使用 .roblox-studio-hub-plugin/ 下的 marketplace.json", async () => {
+    it("应当优先使用 .studio-hub-plugin/ 下的 marketplace.json", async () => {
       const cacheDir1 = path.join(
         tmpDir,
         ".local-hub",
@@ -1031,13 +1027,13 @@ describe("marketplace CLI commands", () => {
 
       // 同时创建两个 marketplace.json：新路径和旧路径
       fs.mkdirSync(path.join(cacheDir1, ".git"), { recursive: true });
-      fs.mkdirSync(path.join(cacheDir1, ".roblox-studio-hub-plugin"), {
+      fs.mkdirSync(path.join(cacheDir1, ".studio-hub-plugin"), {
         recursive: true,
       });
 
       // 新路径 — 包含 plugin-new
       fs.writeFileSync(
-        path.join(cacheDir1, ".roblox-studio-hub-plugin", "marketplace.json"),
+        path.join(cacheDir1, ".studio-hub-plugin", "marketplace.json"),
         JSON.stringify({
           name: "New Path Marketplace",
           plugins: [
@@ -1077,7 +1073,7 @@ describe("marketplace CLI commands", () => {
       expect(resultOld).toBeNull();
     });
 
-    it("应当在 .roblox-studio-hub-plugin/ 不存在时回退到根目录 marketplace.json", async () => {
+    it("应当在 .studio-hub-plugin/ 不存在时回退到根目录 marketplace.json", async () => {
       const cacheDir1 = path.join(
         tmpDir,
         ".local-hub",
@@ -1131,11 +1127,11 @@ describe("marketplace CLI commands", () => {
       );
 
       fs.mkdirSync(path.join(cacheDir1, ".git"), { recursive: true });
-      fs.mkdirSync(path.join(cacheDir1, ".roblox-studio-hub-plugin"), {
+      fs.mkdirSync(path.join(cacheDir1, ".studio-hub-plugin"), {
         recursive: true,
       });
       fs.writeFileSync(
-        path.join(cacheDir1, ".roblox-studio-hub-plugin", "marketplace.json"),
+        path.join(cacheDir1, ".studio-hub-plugin", "marketplace.json"),
         JSON.stringify({
           name: "Test",
           plugins: [
@@ -1152,8 +1148,8 @@ describe("marketplace CLI commands", () => {
 
       const result = await searchInMarketplaces("test-plugin");
       expect(result).not.toBeNull();
-      // repoDir 应指向 .roblox-studio-hub-plugin/ 目录
-      expect(result?.repoDir).toContain(".roblox-studio-hub-plugin");
+      // repoDir 应指向 .studio-hub-plugin/ 目录
+      expect(result?.repoDir).toContain(".studio-hub-plugin");
     });
   });
 });

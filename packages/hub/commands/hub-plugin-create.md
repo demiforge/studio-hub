@@ -1,12 +1,12 @@
 ---
 name: hub-plugin-create
-description: Scaffold a new Roblox Studio Hub plugin with plugin.json, Rojo config, and Lua entry point
+description: Scaffold a new Studio Hub plugin with plugin.json, Rojo config, and Lua entry point
 allowed-tools: ["Write", "Bash", "Read", "AskUserQuestion"]
 ---
 
 # Create a Hub Plugin
 
-Interactively scaffold a new Roblox Studio Hub plugin.
+Interactively scaffold a new Studio Hub plugin.
 
 ## Steps
 
@@ -21,9 +21,9 @@ Ask the user for:
 ### 2. Choose Location
 
 Ask the user where to create the plugin:
-- **Option A**: In the current project (`./.roblox-studio-hub/plugins/<name>/`)
+- **Option A**: In the current project (`./.studio-hub/plugins/<name>/`)
 - **Option B**: As a standalone directory (`./<name>/`)
-- **Option C**: In the global plugins directory (`~/.roblox-studio-hub/plugins/<name>/`)
+- **Option C**: In the global plugins directory (`~/.studio-hub/plugins/<name>/`)
 
 ### 3. Create plugin.json
 
@@ -132,10 +132,10 @@ Tell the user how to test:
 
 ```bash
 # Load with the plugin
-roblox-studio-hub open game.rbxl --plugin-dir ./<name>
+studio-hub open game.rbxl --plugin-dir ./<name>
 
 # Or if placed in project plugins
-roblox-studio-hub open game.rbxl
+studio-hub open game.rbxl
 ```
 
 ### 8. Report
@@ -148,7 +148,7 @@ Plugin Created: <name>
   Entry:     src/init.lua
 
   Test with:
-    roblox-studio-hub open game.rbxl --plugin-dir ./<name>
+    studio-hub open game.rbxl --plugin-dir ./<name>
 ```
 
 ## Important Notes

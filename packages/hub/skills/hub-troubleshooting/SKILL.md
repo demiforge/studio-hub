@@ -1,52 +1,52 @@
 ---
 name: hub-troubleshooting
-description: This skill should be used when the user reports "Studio not connecting", "Hub service not running", "no studios listed", "execution timeout", "Plugin not loaded", "WebSocket connection failed", "loadstring not available", "modal dialog blocking", "command not found", "inject failed", "rojo build error", or any Roblox Studio Hub connection, setup, or execution issue.
+description: This skill should be used when the user reports "Studio not connecting", "Hub service not running", "no studios listed", "execution timeout", "Plugin not loaded", "WebSocket connection failed", "loadstring not available", "modal dialog blocking", "command not found", "inject failed", "rojo build error", or any Studio Hub connection, setup, or execution issue.
 version: 1.0.0
 ---
 
 # Hub Troubleshooting
 
-Diagnostic steps and solutions for common Roblox Studio Hub issues.
+Diagnostic steps and solutions for common Studio Hub issues.
 
 ## Quick Diagnosis Flow
 
 ```
 问题 → 1. Hub 服务在运行吗？
-         ├─ No → roblox-studio-hub start
+         ├─ No → studio-hub start
          └─ Yes → 2. Studio 连接了吗？
                    ├─ No → 3. Studio Plugin 安装了吗？
-                   │        ├─ No → roblox-studio-hub install-plugin
+                   │        ├─ No → studio-hub install-plugin
                    │        └─ Yes → 4. Runtime 注入了吗？
-                   │                 ├─ No → roblox-studio-hub open <place.rbxl>
+                   │                 ├─ No → studio-hub open <place.rbxl>
                    │                 └─ Yes → 检查 WS 连接 / 防火墙 / 端口
                    └─ Yes → 5. 具体错误是什么？→ 查下表
 ```
 
 ## Issue: Hub Service Not Running
 
-**症状**: `roblox-studio-hub status` 显示服务未运行
+**症状**: `studio-hub status` 显示服务未运行
 
 **解决**:
 ```bash
 # 方式 1: 系统服务
-roblox-studio-hub install   # 首次注册（需 sudo/Administrator）
-roblox-studio-hub start     # 启动服务
+studio-hub install   # 首次注册（需 sudo/Administrator）
+studio-hub start     # 启动服务
 
 # 方式 2: 前台运行（调试用）
-roblox-studio-hub serve
+studio-hub serve
 ```
 
 **注意**: `install` 命令在 macOS/Linux 需要 `sudo`，Windows 需要管理员权限。
 
 ## Issue: No Studios Connected
 
-**症状**: `roblox-studio-hub list` 返回空列表
+**症状**: `studio-hub list` 返回空列表
 
 **排查步骤**:
 
-1. **Studio 是否打开？** — 必须通过 `roblox-studio-hub open <place.rbxl>` 打开，而非直接双击
+1. **Studio 是否打开？** — 必须通过 `studio-hub open <place.rbxl>` 打开，而非直接双击
 2. **Runtime 是否注入？** — 检查 Studio 中 `ReplicatedStorage` 下是否有 `__HubRuntime__`
-3. **Studio Plugin 是否安装？** — 运行 `roblox-studio-hub install-plugin`
+3. **Studio Plugin 是否安装？** — 运行 `studio-hub install-plugin`
 4. **端口是否正确？** — 默认 35888，检查 `STUDIO_HUB_PORT` 环境变量
 5. **防火墙？** — 确保端口未被阻止
 
@@ -86,7 +86,7 @@ roblox-studio-hub serve
 
 ## Issue: Inject Runtime Failed
 
-**症状**: `roblox-studio-hub open` 报注入失败
+**症状**: `studio-hub open` 报注入失败
 
 **排查**:
 
@@ -112,7 +112,7 @@ roblox-studio-hub serve
 
 **验证连接稳定性**:
 ```bash
-roblox-studio-hub info <studioId>    # 检查 connectedAt 是否稳定
+studio-hub info <studioId>    # 检查 connectedAt 是否稳定
 ```
 
 ## Issue: Modal Dialog Blocking Studio
@@ -132,8 +132,8 @@ npx rspo modal <place_path> --close
 **症状**: 安装了 Hub 插件但 MCP tools 列表为空
 
 **排查**:
-1. 检查插件是否安装：`roblox-studio-hub plugin list`
-2. 检查 `~/.roblox-studio-hub/plugins/` 目录下是否有插件文件夹
+1. 检查插件是否安装：`studio-hub plugin list`
+2. 检查 `~/.studio-hub/plugins/` 目录下是否有插件文件夹
 3. 每个插件需要 `plugin.json` 包含 `tools[]` 字段
 4. MCP Server 需要重启才能发现新插件
 
@@ -142,9 +142,9 @@ npx rspo modal <place_path> --close
 **症状**: Claude Code 中 Hub 的 MCP tools 不可用
 
 **排查**:
-1. Hub 服务是否运行：`roblox-studio-hub status`
-2. 插件是否安装：`roblox-studio-hub plugin list`
-3. MCP 是否可启动：`roblox-studio-hub mcp`（应输出 tool 数量到 stderr）
+1. Hub 服务是否运行：`studio-hub status`
+2. 插件是否安装：`studio-hub plugin list`
+3. MCP 是否可启动：`studio-hub mcp`（应输出 tool 数量到 stderr）
 4. Claude Code 配置是否正确（需要 `.claude-plugin/plugin.json` 的 `mcp` 字段）
 
 ## Environment Variables

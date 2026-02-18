@@ -24,7 +24,7 @@ vi.mock("child_process", () => ({
 }));
 
 vi.mock("../hub/hubPaths.js", () => ({
-  getPluginsDir: vi.fn(() => "/mock-home/.roblox-studio-hub/plugins"),
+  getPluginsDir: vi.fn(() => "/mock-home/.studio-hub/plugins"),
 }));
 
 import fs from "fs";
@@ -187,7 +187,7 @@ describe("injectRuntime", () => {
       if (dir === "/parent-dir") {
         return [{ name: "sub-plugin", isDirectory: () => true }];
       }
-      // Default for ~/.roblox-studio-hub/plugins/
+      // Default for ~/.studio-hub/plugins/
       return [];
     });
 
@@ -264,7 +264,7 @@ describe("injectRuntime", () => {
       if (p.includes("default.project.json")) return true;
       // Monorepo inject script doesn't exist
       if (
-        p.includes(path.join("roblox-studio-hub", "scripts")) &&
+        p.includes(path.join("studio-hub", "scripts")) &&
         p.includes("inject-runtime.luau")
       )
         return false;

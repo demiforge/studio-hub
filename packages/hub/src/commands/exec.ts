@@ -39,11 +39,9 @@ export function parseExecArgs(argv: readonly string[]): ExecArgs {
 
   if (!studioId) {
     console.error("❌ 缺少 studioId 参数");
+    console.error("   用法: studio-hub exec <studioId> <file.lua> [-m mode]");
     console.error(
-      "   用法: roblox-studio-hub exec <studioId> <file.lua> [-m mode]",
-    );
-    console.error(
-      '         roblox-studio-hub exec <studioId> -c "lua code" [-m mode]',
+      '         studio-hub exec <studioId> -c "lua code" [-m mode]',
     );
     process.exit(1);
   }
@@ -52,9 +50,7 @@ export function parseExecArgs(argv: readonly string[]): ExecArgs {
     const codeArg = argv[codeArgIndex + 1];
     if (!codeArg) {
       console.error("❌ -c 参数需要提供 Lua 代码");
-      console.error(
-        '   用法: roblox-studio-hub exec <studioId> -c "print(1+1)"',
-      );
+      console.error('   用法: studio-hub exec <studioId> -c "print(1+1)"');
       process.exit(1);
     }
     return { studioId, code: codeArg, mode };
@@ -63,11 +59,9 @@ export function parseExecArgs(argv: readonly string[]): ExecArgs {
   const filePath = argv[4];
   if (!filePath) {
     console.error("❌ 缺少 Lua 文件路径或 -c 参数");
+    console.error("   用法: studio-hub exec <studioId> <file.lua> [-m mode]");
     console.error(
-      "   用法: roblox-studio-hub exec <studioId> <file.lua> [-m mode]",
-    );
-    console.error(
-      '         roblox-studio-hub exec <studioId> -c "lua code" [-m mode]',
+      '         studio-hub exec <studioId> -c "lua code" [-m mode]',
     );
     process.exit(1);
   }
@@ -172,11 +166,11 @@ export async function execCommand(args: ExecArgs): Promise<void> {
 
 export function showExecHelp(): void {
   console.log(`
-Roblox Studio Hub - exec 命令
+Studio Hub - exec 命令
 
 用法:
-  roblox-studio-hub exec <studioId> <file.lua> [options]
-  roblox-studio-hub exec <studioId> -c "<code>" [options]
+  studio-hub exec <studioId> <file.lua> [options]
+  studio-hub exec <studioId> -c "<code>" [options]
 
 描述:
   向指定的 Roblox Studio 实例发送 Lua 脚本并执行
@@ -215,15 +209,15 @@ Studio ID 格式:
 
 示例:
   # 直接执行 Lua 代码
-  roblox-studio-hub exec place:123456 -c "return 1+1"
-  roblox-studio-hub exec local:MyGame -c "print('hello')"
+  studio-hub exec place:123456 -c "return 1+1"
+  studio-hub exec local:MyGame -c "print('hello')"
 
   # 执行 Lua 文件
-  roblox-studio-hub exec place:123456 script.lua
-  roblox-studio-hub exec local:MyGame test.lua -m run
+  studio-hub exec place:123456 script.lua
+  studio-hub exec local:MyGame test.lua -m run
 
   # 使用 play 模式
-  roblox-studio-hub exec place:123456 test.lua --mode play
+  studio-hub exec place:123456 test.lua --mode play
 
 返回值:
   脚本可以使用 return 语句返回值，支持以下类型:

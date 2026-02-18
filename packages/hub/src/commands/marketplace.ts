@@ -82,11 +82,11 @@ interface ManifestResult {
 
 /**
  * 读取 marketplace 仓库的 marketplace.json
- * 优先查找 .roblox-studio-hub-plugin/marketplace.json，回退到根目录 marketplace.json
+ * 优先查找 .studio-hub-plugin/marketplace.json，回退到根目录 marketplace.json
  */
 function readMarketplaceManifest(repoDir: string): ManifestResult | null {
   const candidates = [
-    path.join(repoDir, ".roblox-studio-hub-plugin", "marketplace.json"),
+    path.join(repoDir, ".studio-hub-plugin", "marketplace.json"),
     path.join(repoDir, "marketplace.json"),
   ];
 
@@ -257,19 +257,19 @@ export async function searchAllMarketplaces(
 
 export function showMarketplaceHelp(): void {
   console.log(`
-Roblox Studio Hub - marketplace 命令
+Studio Hub - marketplace 命令
 
 用法:
-  roblox-studio-hub marketplace add <owner/repo>     添加 marketplace
-  roblox-studio-hub marketplace remove <owner/repo>  移除 marketplace
-  roblox-studio-hub marketplace list                 列出已添加的 marketplace
+  studio-hub marketplace add <owner/repo>     添加 marketplace
+  studio-hub marketplace remove <owner/repo>  移除 marketplace
+  studio-hub marketplace list                 列出已添加的 marketplace
 
 描述:
   管理 Hub 插件的分发源。Marketplace 是包含 marketplace.json 的 GitHub 仓库。
 
 示例:
-  roblox-studio-hub marketplace add white-dragon-tools/hub-plugins
-  roblox-studio-hub marketplace list
-  roblox-studio-hub marketplace remove white-dragon-tools/hub-plugins
+  studio-hub marketplace add demiforge/hub-plugins
+  studio-hub marketplace list
+  studio-hub marketplace remove demiforge/hub-plugins
 `);
 }

@@ -10,7 +10,7 @@ Execute Lua code on a connected Roblox Studio instance through the Studio Hub CL
 
 ## Prerequisites
 
-1. Studio Hub server must be running (`roblox-studio-hub status`)
+1. Studio Hub server must be running (`studio-hub status`)
 2. Roblox Studio must be open with the plugin connected
 
 ## Steps
@@ -20,7 +20,7 @@ Execute Lua code on a connected Roblox Studio instance through the Studio Hub CL
 First, list all connected Studio instances:
 
 ```bash
-roblox-studio-hub list
+studio-hub list
 ```
 
 If no studios are connected, inform the user to:
@@ -50,19 +50,19 @@ return workspace:GetChildren()
 Run the script using the CLI:
 
 ```bash
-roblox-studio-hub exec <studioId> <file> [-m mode]
+studio-hub exec <studioId> <file> [-m mode]
 ```
 
 Examples:
 ```bash
 # Default eval mode
-roblox-studio-hub exec place:123456 script.lua
+studio-hub exec place:123456 script.lua
 
 # Server-side test mode
-roblox-studio-hub exec local:MyGame test.lua -m run
+studio-hub exec local:MyGame test.lua -m run
 
 # Full play mode
-roblox-studio-hub exec place:123456 test.lua --mode play
+studio-hub exec place:123456 test.lua --mode play
 ```
 
 ### Execution Modes
@@ -88,7 +88,7 @@ User: "Run this Lua code in Studio: `return workspace:GetChildren()`"
 
 1. Check studios:
 ```bash
-roblox-studio-hub list
+studio-hub list
 ```
 
 2. Create script file (or use temp file):
@@ -98,7 +98,7 @@ echo "local children = {}; for _, c in ipairs(workspace:GetChildren()) do table.
 
 3. Execute:
 ```bash
-roblox-studio-hub exec place:123456 temp_script.lua
+studio-hub exec place:123456 temp_script.lua
 ```
 
 4. Report the returned children list to the user
@@ -107,16 +107,16 @@ roblox-studio-hub exec place:123456 temp_script.lua
 
 | Command | Description |
 |---------|-------------|
-| `roblox-studio-hub exec <studioId> <file>` | Execute Lua script (eval mode) |
-| `roblox-studio-hub exec <studioId> <file> -m run` | Execute in run mode |
-| `roblox-studio-hub exec <studioId> <file> -m play` | Execute in play mode |
-| `roblox-studio-hub exec -h` | Show detailed help |
+| `studio-hub exec <studioId> <file>` | Execute Lua script (eval mode) |
+| `studio-hub exec <studioId> <file> -m run` | Execute in run mode |
+| `studio-hub exec <studioId> <file> -m play` | Execute in play mode |
+| `studio-hub exec -h` | Show detailed help |
 
 ## Troubleshooting
 
 | Issue | Solution |
 |-------|----------|
-| Service not running | `roblox-studio-hub start` or `roblox-studio-hub serve` |
+| Service not running | `studio-hub start` or `studio-hub serve` |
 | No studios listed | Open Roblox Studio, check plugin connection |
 | Execution timeout | Increase timeout or simplify code |
 | Lua syntax error | Check error message in output |

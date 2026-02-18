@@ -1,6 +1,6 @@
 # Lua Code Patterns for Studio Hub
 
-Common Lua code patterns for testing with Roblox Studio Hub.
+Common Lua code patterns for testing with Studio Hub.
 
 ## Basic Patterns
 

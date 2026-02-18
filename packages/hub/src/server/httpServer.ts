@@ -515,7 +515,7 @@ export function createHttpServer(port: number = 8080) {
   });
 
   server.listen(port, () => {
-    console.log(`🐉 Roblox Studio Hub running at http://localhost:${port}`);
+    console.log(`🐉 Studio Hub running at http://localhost:${port}`);
     console.log(`   WebSocket ws://localhost:${port}`);
   });
 

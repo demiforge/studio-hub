@@ -202,14 +202,14 @@ end
 
 ```bash
 # 快速执行内联代码
-roblox-studio-hub exec local:MyGame -c "return #workspace:GetChildren()"
+studio-hub exec local:MyGame -c "return #workspace:GetChildren()"
 
 # 执行文件（eval 模式）
-roblox-studio-hub exec place:123456 script.lua
+studio-hub exec place:123456 script.lua
 
 # 服务端测试
-roblox-studio-hub exec local:MyGame test.lua -m run
+studio-hub exec local:MyGame test.lua -m run
 
 # 完整游戏测试
-roblox-studio-hub exec place:123456 test.lua -m play
+studio-hub exec place:123456 test.lua -m play
 ```

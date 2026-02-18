@@ -4,7 +4,7 @@ import os from "os";
 
 /**
  * Hub 用户目录路径工具
- * 开发环境使用 .local-hub/，生产使用 ~/.roblox-studio-hub/
+ * 开发环境使用 .local-hub/，生产使用 ~/.studio-hub/
  */
 
 function detectHubRoot(): string {
@@ -12,7 +12,7 @@ function detectHubRoot(): string {
   if (fs.existsSync(localHub)) {
     return localHub;
   }
-  return path.join(os.homedir(), ".roblox-studio-hub");
+  return path.join(os.homedir(), ".studio-hub");
 }
 
 /** Hub 根目录 */

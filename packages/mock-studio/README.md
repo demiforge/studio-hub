@@ -51,5 +51,5 @@ Both mock and real Studio must pass the same contract tests:
 
 ## Relationship to Hub
 
-This package depends on `@white-dragon-tools/roblox-studio-hub/testing` which re-exports
+This package depends on `@demiforge/studio-hub/testing` which re-exports
 `StudioManager`, `createApp`, `createWsServer`, and `injectRuntime` for test setup.

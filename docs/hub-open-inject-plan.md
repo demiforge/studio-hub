@@ -229,7 +229,7 @@ function Runtime:_loadPlugins()
         end
     end
 
-    -- 2. 加载用户插件 (~/.roblox-studio-hub/plugins/)
+    -- 2. 加载用户插件 (~/.studio-hub/plugins/)
     local plugins = script:FindFirstChild("plugins")
     if plugins then
         for _, mod in plugins:GetChildren() do
@@ -520,7 +520,7 @@ app.post('/api/execute', async (req, res) => {
 1. `path.resolve(process.argv[3])` 解析 place 路径
 2. 计算绝对路径：
    - `runtimeSrcPath = path.join(__dirname, '..', 'runtime', 'src')`
-   - `pluginsPath = path.join(os.homedir(), '.roblox-studio-hub', 'plugins')`
+   - `pluginsPath = path.join(os.homedir(), '.studio-hub', 'plugins')`
 3. `mkdirSync(pluginsPath, { recursive: true })`
 4. 动态生成 project.json 写入 `os.tmpdir()`
 5. `await injectIntoPlace(placePath, tmpProjectJson)`
@@ -558,7 +558,7 @@ ReplicatedStorage
     ├── templates/ (Folder)            ← runtime/src/templates/
     │   ├── server-runner (ModuleScript)
     │   └── client-runner (ModuleScript)
-    └── plugins/ (Folder)             ← ~/.roblox-studio-hub/plugins/
+    └── plugins/ (Folder)             ← ~/.studio-hub/plugins/
         └── (用户自定义插件)
 ```
 
@@ -611,13 +611,13 @@ import os from 'os';
 
 | 命令 | 说明 |
 |------|------|
-| `roblox-studio-hub open <place>` | **新增**：注入 Runtime 并打开 Studio |
+| `studio-hub open <place>` | **新增**：注入 Runtime 并打开 Studio |
 | 其他命令 | 不变 |
 
 ## 验证
 
 1. `npm run build` 通过
-2. `roblox-studio-hub open test.rbxl` — 注入成功 + Studio 打开
+2. `studio-hub open test.rbxl` — 注入成功 + Studio 打开
 3. Studio `ReplicatedStorage.__HubRuntime__` 存在，含 builtins + templates + plugins 子节点
 4. Plugin 加载时成功 require runtime，UI 正常
 5. 连接 Hub 后，`GET /api/studios/:id/methods` 返回完整描述符数组：
@@ -638,5 +638,5 @@ import os from 'os';
    }
    ```
 6. `POST /api/studios/:id/call { method: "execute", params: { code: "return 1+1", mode: "eval" } }` → `{ success: true, result: 2 }`
-7. `roblox-studio-hub exec <studioId> -c "return 1+1"` 通过（向后兼容）
-8. 用户插件放入 `~/.roblox-studio-hub/plugins/`，重新 `hub open` 后新 method 及其描述出现在 methods 列表
+7. `studio-hub exec <studioId> -c "return 1+1"` 通过（向后兼容）
+8. 用户插件放入 `~/.studio-hub/plugins/`，重新 `hub open` 后新 method 及其描述出现在 methods 列表

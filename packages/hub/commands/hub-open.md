@@ -23,24 +23,24 @@ If multiple found, ask the user which one to open.
 ### 2. Check Hub Service
 
 ```bash
-roblox-studio-hub status
+studio-hub status
 ```
 
 If not running:
 ```bash
-roblox-studio-hub start
+studio-hub start
 ```
 
 If start fails (service not registered):
 ```bash
 # Fallback: run in background
-roblox-studio-hub serve &
+studio-hub serve &
 ```
 
 ### 3. Open with Injection
 
 ```bash
-roblox-studio-hub open <place_path>
+studio-hub open <place_path>
 ```
 
 This command:
@@ -50,7 +50,7 @@ This command:
 
 If there are local plugins to include:
 ```bash
-roblox-studio-hub open <place_path> --plugin-dir ./local-plugins
+studio-hub open <place_path> --plugin-dir ./local-plugins
 ```
 
 ### 4. Wait for Connection
@@ -59,7 +59,7 @@ After Studio opens, wait for it to connect:
 
 ```bash
 # Poll until Studio appears in the list (retry every 5 seconds, max 60 seconds)
-roblox-studio-hub list
+studio-hub list
 ```
 
 The Studio Plugin will:
@@ -88,8 +88,8 @@ npx rspo status <place_path>
 
 Once connected:
 ```bash
-roblox-studio-hub list
-roblox-studio-hub info <studioId>
+studio-hub list
+studio-hub info <studioId>
 ```
 
 Report to user:
@@ -105,7 +105,7 @@ Studio Connected
 ## With Custom Port
 
 ```bash
-roblox-studio-hub open game.rbxl --port 35889
+studio-hub open game.rbxl --port 35889
 ```
 
 Use when running multiple Hub instances or avoiding port conflicts.

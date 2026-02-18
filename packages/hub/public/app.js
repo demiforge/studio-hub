@@ -1,4 +1,4 @@
-// Roblox Studio Hub - Web UI (Dynamic Tool Forms)
+// Studio Hub - Web UI (Dynamic Tool Forms)
 
 const API_BASE = "";
 let pollTimer = null;

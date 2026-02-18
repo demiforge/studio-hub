@@ -2,7 +2,7 @@
 
 ## 概述
 
-将 Roblox Studio Hub 从扁平结构重构为 monorepo，并将 Studio-Hub 通信从 HTTP 短轮询（2s 间隔）迁移到 WebSocket 全双工通信。共 9 个 Phase（0-8），每个 Phase 可独立 commit 并验证。
+将 Studio Hub 从扁平结构重构为 monorepo，并将 Studio-Hub 通信从 HTTP 短轮询（2s 间隔）迁移到 WebSocket 全双工通信。共 9 个 Phase（0-8），每个 Phase 可独立 commit 并验证。
 
 ## 关键决策
 
@@ -40,7 +40,7 @@ Phase 0 (Monorepo 搬家)
 ```
 root/
   packages/
-    hub/              # @white-dragon-tools/roblox-studio-hub (npm)
+    hub/              # @demiforge/studio-hub (npm)
       src/server/, src/hub/, src/commands/, src/utils/, src/types.ts, src/index.ts
       public/, commands/, skills/, .claude-plugin/
       package.json, tsconfig.json, vitest.config.ts

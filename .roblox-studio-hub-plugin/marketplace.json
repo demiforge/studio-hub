@@ -1,6 +1,6 @@
 {
-  "name": "Official Roblox Studio Hub Plugins",
-  "description": "Official plugin marketplace for Roblox Studio Hub",
+  "name": "Official Studio Hub Plugins",
+  "description": "Official plugin marketplace for Studio Hub",
   "plugins": [
     {
       "name": "execute",

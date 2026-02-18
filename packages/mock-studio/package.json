@@ -1,5 +1,5 @@
 {
-  "name": "@white-dragon-tools/mock-studio",
+  "name": "@demiforge/mock-studio",
   "version": "0.0.0",
   "private": true,
   "type": "module",
@@ -11,7 +11,7 @@
   "devDependencies": {
     "@types/node": "^20.10.0",
     "@types/supertest": "^6.0.3",
-    "@white-dragon-tools/roblox-studio-hub": "workspace:*",
+    "@demiforge/studio-hub": "workspace:*",
     "supertest": "^7.2.2",
     "vitest": "^4.0.18"
   }

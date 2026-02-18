@@ -38,7 +38,7 @@ describe("studioSelector", () => {
       });
 
       await expect(selectStudio()).rejects.toThrow(
-        "没有连接的 Studio。请先使用 'roblox-studio-hub open <place.rbxl>' 打开 Studio。",
+        "没有连接的 Studio。请先使用 'studio-hub open <place.rbxl>' 打开 Studio。",
       );
     });
 

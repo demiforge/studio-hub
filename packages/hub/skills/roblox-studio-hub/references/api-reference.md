@@ -1,4 +1,4 @@
-# Roblox Studio Hub API Reference
+# Studio Hub API Reference
 
 Complete API documentation for the Studio Hub server.
 

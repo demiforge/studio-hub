@@ -26,7 +26,9 @@ async function fetchStudios(): Promise<readonly StudioEntry[]> {
   const response = await fetch(url);
 
   if (!response.ok) {
-    throw new Error(`Hub API 请求失败: ${response.status} ${response.statusText}`);
+    throw new Error(
+      `Hub API 请求失败: ${response.status} ${response.statusText}`,
+    );
   }
 
   const data = (await response.json()) as StudioListResponse;
@@ -46,7 +48,7 @@ export async function selectStudio(studioId?: string): Promise<string> {
 
   if (studios.length === 0) {
     throw new Error(
-      "没有连接的 Studio。请先使用 'roblox-studio-hub open <place.rbxl>' 打开 Studio。",
+      "没有连接的 Studio。请先使用 'studio-hub open <place.rbxl>' 打开 Studio。",
     );
   }
 

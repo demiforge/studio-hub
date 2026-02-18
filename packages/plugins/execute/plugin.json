@@ -2,7 +2,7 @@
   "name": "execute",
   "version": "0.1.0",
   "description": "Execute Lua code in Roblox Studio. Supports eval, run, and play modes.",
-  "author": "white-dragon-tools",
+  "author": "demiforge",
   "entry": "src/init.lua",
   "license": "MIT",
   "keywords": ["execute", "lua", "eval", "run", "play"],

@@ -1,4 +1,7 @@
-import { isServiceRunning, isInstalledAsService } from "../utils/serviceStatus.js";
+import {
+  isServiceRunning,
+  isInstalledAsService,
+} from "../utils/serviceStatus.js";
 import { handleServiceCommand } from "./service.js";
 
 /**
@@ -7,7 +10,7 @@ import { handleServiceCommand } from "./service.js";
 export async function updateHub(version: string): Promise<void> {
   const { spawn } = await import("child_process");
 
-  console.log(`\n🔄 Roblox Studio Hub 更新\n`);
+  console.log(`\n🔄 Studio Hub 更新\n`);
   console.log(`  当前版本: v${version}`);
 
   // 检查服务状态
@@ -34,7 +37,7 @@ export async function updateHub(version: string): Promise<void> {
 
     const updateProcess = spawn(
       npmCmd,
-      ["update", "-g", "@white-dragon-tools/roblox-studio-hub"],
+      ["update", "-g", "@demiforge/studio-hub"],
       {
         stdio: "inherit",
         shell: true,
@@ -65,7 +68,7 @@ export async function updateHub(version: string): Promise<void> {
     // 提示更新插件
     console.log("");
     console.log("💡 提示: 如果插件有更新，请运行:");
-    console.log("   roblox-studio-hub install-plugin");
+    console.log("   studio-hub install-plugin");
     console.log("");
   } catch (err) {
     console.error("");
@@ -78,7 +81,7 @@ export async function updateHub(version: string): Promise<void> {
       try {
         await handleServiceCommand("start");
       } catch {
-        console.error("⚠️  服务恢复失败，请手动启动: roblox-studio-hub start");
+        console.error("⚠️  服务恢复失败，请手动启动: studio-hub start");
       }
     }
 
@@ -88,9 +91,9 @@ export async function updateHub(version: string): Promise<void> {
 
 export function showUpdateHelp(): void {
   console.log(`
-Roblox Studio Hub - update 命令
+Studio Hub - update 命令
 
-用法: roblox-studio-hub update
+用法: studio-hub update
 
 描述:
   更新 Hub 到最新版本，自动处理服务重启
@@ -98,7 +101,7 @@ Roblox Studio Hub - update 命令
 执行步骤:
   1. 检查当前服务状态
   2. 如果服务正在运行，先停止服务
-  3. 执行 npm update -g @white-dragon-tools/roblox-studio-hub
+  3. 执行 npm update -g @demiforge/studio-hub
   4. 如果之前服务在运行，重新启动服务
   5. 可选：更新 Studio 插件
 
@@ -107,6 +110,6 @@ Roblox Studio Hub - update 命令
   - macOS/Linux: 需要使用 sudo 运行
 
 示例:
-  roblox-studio-hub update
+  studio-hub update
 `);
 }

@@ -16,8 +16,8 @@ describe("hubConfig", () => {
   });
 
   describe("loadHubConfig", () => {
-    it("应当从当前目录找到 .roblox-studio-hub/hub.json", () => {
-      const hubDir = path.join(tmpDir, ".roblox-studio-hub");
+    it("应当从当前目录找到 .studio-hub/hub.json", () => {
+      const hubDir = path.join(tmpDir, ".studio-hub");
       fs.mkdirSync(hubDir, { recursive: true });
       fs.writeFileSync(
         path.join(hubDir, "hub.json"),
@@ -36,12 +36,12 @@ describe("hubConfig", () => {
       ]);
     });
 
-    it("应当从祖先目录向上查找 .roblox-studio-hub/hub.json", () => {
+    it("应当从祖先目录向上查找 .studio-hub/hub.json", () => {
       const projectRoot = path.join(tmpDir, "project");
       const subDir = path.join(projectRoot, "levels", "level1");
       fs.mkdirSync(subDir, { recursive: true });
 
-      const hubDir = path.join(projectRoot, ".roblox-studio-hub");
+      const hubDir = path.join(projectRoot, ".studio-hub");
       fs.mkdirSync(hubDir, { recursive: true });
       fs.writeFileSync(
         path.join(hubDir, "hub.json"),
@@ -69,7 +69,7 @@ describe("hubConfig", () => {
     });
 
     it("应当处理无效的 JSON", () => {
-      const hubDir = path.join(tmpDir, ".roblox-studio-hub");
+      const hubDir = path.join(tmpDir, ".studio-hub");
       fs.mkdirSync(hubDir, { recursive: true });
       fs.writeFileSync(path.join(hubDir, "hub.json"), "{invalid json");
 
@@ -78,7 +78,7 @@ describe("hubConfig", () => {
     });
 
     it("应当返回空 dependencies 当 hub.json 没有 plugins 字段", () => {
-      const hubDir = path.join(tmpDir, ".roblox-studio-hub");
+      const hubDir = path.join(tmpDir, ".studio-hub");
       fs.mkdirSync(hubDir, { recursive: true });
       fs.writeFileSync(path.join(hubDir, "hub.json"), JSON.stringify({}));
 
@@ -92,7 +92,7 @@ describe("hubConfig", () => {
       const subDir = path.join(projectRoot, "sub");
       fs.mkdirSync(subDir, { recursive: true });
 
-      const hubDir = path.join(projectRoot, ".roblox-studio-hub");
+      const hubDir = path.join(projectRoot, ".studio-hub");
       fs.mkdirSync(hubDir, { recursive: true });
       fs.writeFileSync(path.join(hubDir, "hub.json"), JSON.stringify({}));
 

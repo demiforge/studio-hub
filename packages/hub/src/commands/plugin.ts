@@ -173,7 +173,9 @@ export async function pluginInstall(nameOrRepo: string): Promise<void> {
 
     console.log(`✅ 插件已安装: ${manifest.name} v${manifest.version}`);
     if (manifest.tools?.length) {
-      console.log(`   提供的方法: ${manifest.tools.map((t) => t.name).join(", ")}`);
+      console.log(
+        `   提供的方法: ${manifest.tools.map((t) => t.name).join(", ")}`,
+      );
     }
   } finally {
     // 清理临时目录
@@ -287,9 +289,7 @@ export async function pluginUpdate(name?: string): Promise<void> {
       try {
         await pluginInstall(pluginName);
       } catch (err) {
-        console.error(
-          `❌ 更新 ${pluginName} 失败: ${(err as Error).message}`,
-        );
+        console.error(`❌ 更新 ${pluginName} 失败: ${(err as Error).message}`);
       }
     }
   }
@@ -297,28 +297,28 @@ export async function pluginUpdate(name?: string): Promise<void> {
 
 export function showPluginHelp(): void {
   console.log(`
-Roblox Studio Hub - plugin 命令
+Studio Hub - plugin 命令
 
 用法:
-  roblox-studio-hub plugin install <name>        从 marketplace 安装
-  roblox-studio-hub plugin install <owner/repo>  从 GitHub 直接安装
-  roblox-studio-hub plugin uninstall <name>      卸载插件
-  roblox-studio-hub plugin list                  列出已安装插件
-  roblox-studio-hub plugin search [query]        搜索 marketplace
-  roblox-studio-hub plugin update [name]         更新插件
+  studio-hub plugin install <name>        从 marketplace 安装
+  studio-hub plugin install <owner/repo>  从 GitHub 直接安装
+  studio-hub plugin uninstall <name>      卸载插件
+  studio-hub plugin list                  列出已安装插件
+  studio-hub plugin search [query]        搜索 marketplace
+  studio-hub plugin update [name]         更新插件
 
 描述:
   管理 Hub 插件的安装、卸载和更新。
 
-  插件安装到 ~/.roblox-studio-hub/plugins/（开发环境: .local-hub/plugins/）
+  插件安装到 ~/.studio-hub/plugins/（开发环境: .local-hub/plugins/）
   安装信息记录在 plugins.lock.json。
 
 示例:
-  roblox-studio-hub plugin install execute
-  roblox-studio-hub plugin install white-dragon-tools/hub-plugin-execute
-  roblox-studio-hub plugin list
-  roblox-studio-hub plugin uninstall execute
-  roblox-studio-hub plugin search lua
-  roblox-studio-hub plugin update
+  studio-hub plugin install execute
+  studio-hub plugin install demiforge/hub-plugin-execute
+  studio-hub plugin list
+  studio-hub plugin uninstall execute
+  studio-hub plugin search lua
+  studio-hub plugin update
 `);
 }

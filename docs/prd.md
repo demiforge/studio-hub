@@ -1,4 +1,4 @@
-# Roblox Studio Hub — PRD
+# Studio Hub — PRD
 
 让 AI 代理和外部工具能像操作本地 API 一样操控多个 Roblox Studio 实例。
 
@@ -24,7 +24,7 @@ Roblox Studio 是封闭的桌面应用，没有外部可编程接口。开发者
 ### 旅程 A：首次使用 — 交互模式
 
 ```bash
-npm install -g @white-dragon-tools/roblox-studio-hub
+npm install -g @demiforge/studio-hub
 hub install-plugin                               # 安装 Studio Plugin（UI Shell）
 hub plugin install execute                       # 安装 Hub 插件
 hub serve
@@ -60,7 +60,7 @@ echo '{"code":"file:///path/to/script.lua"}' | hub run MyGame.rbxl execute
 ### 旅程 D：AI READY — Claude Code 集成
 
 ```
-1. npx skills add white-dragon-tools/roblox-studio-hub
+1. npx skills add demiforge/studio-hub
 2. 告诉 AI: "install studio hub"
    → AI 自动执行:
      - hub install（注册为系统服务）
@@ -72,7 +72,7 @@ echo '{"code":"file:///path/to/script.lua"}' | hub run MyGame.rbxl execute
 ```
 1. 创建插件目录：plugin.json + default.project.json + init.lua
 2. 本地测试：
-   - 放到项目 ./.roblox-studio-hub/plugins/（自动发现），或
+   - 放到项目 ./.studio-hub/plugins/（自动发现），或
    - hub open MyGame.rbxl --plugin-dir ./my-plugin
 3. 发布：推送到 GitHub 仓库，提交到任意 marketplace
 4. 其他用户：hub plugin install my-plugin
@@ -99,10 +99,10 @@ Hub 的能力不是硬编码的。每个 Hub 插件声明自己提供哪些操�
 - **安装方式**：
   - `hub plugin install <name>` → 从已添加的 marketplace 中搜索并安装
   - `hub plugin install owner/repo` → 跳过 marketplace，直接从 GitHub 仓库安装
-  - 安装目录：`~/.roblox-studio-hub/plugins/`
+  - 安装目录：`~/.studio-hub/plugins/`
 - **本地发现**（开发用）：
   - `hub open MyGame.rbxl --plugin-dir ./my-plugin` 命令行指定
-  - `./.roblox-studio-hub/plugins/` 项目目录自动发现
+  - `./.studio-hub/plugins/` 项目目录自动发现
 - **合并规则**：全局 + 本地，本地同名覆盖全局
 - 版本管理和依赖自动解析
 - 本地修改检测（content hash），防止意外覆盖
@@ -143,7 +143,7 @@ Hub 的能力不是硬编码的。每个 Hub 插件声明自己提供哪些操�
 
 提供 Claude Code 兼容技能：
 
-- 安装：`npx skills add white-dragon-tools/roblox-studio-hub`
+- 安装：`npx skills add demiforge/studio-hub`
 - 初始化：告诉 AI "install studio hub"，自动完成服务注册和 Studio Plugin 安装
 - 提供 Hub 插件开发技能
 
@@ -207,7 +207,7 @@ Studio Plugin 侧可配置：端口、Debug 模式。
 ### 6.1 总览
 
 ```
-                 ~/.roblox-studio-hub/
+                 ~/.studio-hub/
                  (一个 Rojo 项目)
                 ┌─────────────────────────────┐
                 │  default.project.json        │
@@ -226,14 +226,14 @@ Studio Plugin 侧可配置：端口、Debug 模式。
 │              Roblox Studio 进程                       │
 │                                                      │
 │  ReplicatedStorage                                   │
-│    .roblox-studio-hub                                │
+│    .studio-hub                                │
 │      runtime (ModuleScript)   ← 框架：注册、轮询、分发│
 │      plugins (Folder)         ← Rojo 自动发现        │
 │        execute                                       │
 │        get-studio-info                               │
 │                                                      │
 │  Studio Plugin (UI Shell)     ← 独立安装到 Plugins 目录│
-│    require(.roblox-studio-hub.runtime)               │
+│    require(.studio-hub.runtime)               │
 │    连接/断开/状态/Debug                               │
 └──────────────────────────┼──────────────────────────┘
                            │
@@ -262,7 +262,7 @@ Studio Plugin 侧可配置：端口、Debug 模式。
 
 - **接口反转**：插件定义能力，Hub 只透传
 - **Runtime 是纯框架**：零业务逻辑，所有能力来自插件
-- **Rojo 原生**：`~/.roblox-studio-hub/` 整个目录是一个 Rojo 项目，一次 build 出 .rbxm
+- **Rojo 原生**：`~/.studio-hub/` 整个目录是一个 Rojo 项目，一次 build 出 .rbxm
 - **MCP 静态发现**：已安装 Hub 插件的 plugin.json 决定 MCP tools，不依赖 Studio 在线
 - **文件参数统一**：`x-file` + `file://` 协议，Hub 层统一处理
 - **两类插件不混淆**：Hub Plugin（能力扩展，Lua）vs Studio Plugin（UI Shell，独立安装）
@@ -292,7 +292,7 @@ Studio Plugin 侧可配置：端口、Debug 模式。
 
 ```
 Runtime 启动
-  ├─ 扫描 .roblox-studio-hub.plugins 下所有 ModuleScript
+  ├─ 扫描 .studio-hub.plugins 下所有 ModuleScript
   ├─ 读取依赖关系 → 拓扑排序
   ├─ 按序 require(mod)(self)
   │    └─ 插件调用 runtime:registerHandler(descriptor, handler)
@@ -306,18 +306,18 @@ Runtime 启动
 ```
 hub plugin install execute
   ├─ 遍历已添加的 marketplace（按优先级）
-  │    ├─ clone/pull marketplace 仓库（缓存到 ~/.roblox-studio-hub/cache/marketplaces/）
+  │    ├─ clone/pull marketplace 仓库（缓存到 ~/.studio-hub/cache/marketplaces/）
   │    └─ 读 marketplace.json → 在 plugins[] 中查找 "execute"
   ├─ 找到 source（内联路径 / GitHub 仓库 / Git URL）
   ├─ 如果是外部仓库 → clone 到缓存
   ├─ 读 plugin.json，校验 dependencies
-  ├─ 复制到 ~/.roblox-studio-hub/plugins/execute/
+  ├─ 复制到 ~/.studio-hub/plugins/execute/
   └─ 更新 plugins.lock.json
 
 hub plugin install owner/repo
   ├─ 直接 clone GitHub 仓库（跳过 marketplace）
   ├─ 读 plugin.json，校验 dependencies
-  ├─ 复制到 ~/.roblox-studio-hub/plugins/{name}/
+  ├─ 复制到 ~/.studio-hub/plugins/{name}/
   └─ 更新 plugins.lock.json
 ```
 
@@ -325,9 +325,9 @@ hub plugin install owner/repo
 
 ```
 hub open MyGame.rbxl [--plugin-dir ./dev-plugin]
-  ├─ 如有 --plugin-dir 或 ./.roblox-studio-hub/plugins/，合并到全局（本地优先）
-  ├─ rojo build ~/.roblox-studio-hub/ --output /tmp/runtime.rbxm
-  ├─ inject .rbxm into MyGame.rbxl → ReplicatedStorage/.roblox-studio-hub
+  ├─ 如有 --plugin-dir 或 ./.studio-hub/plugins/，合并到全局（本地优先）
+  ├─ rojo build ~/.studio-hub/ --output /tmp/runtime.rbxm
+  ├─ inject .rbxm into MyGame.rbxl → ReplicatedStorage/.studio-hub
   └─ 打开 Studio
 ```
 
@@ -367,7 +367,7 @@ hub open MyGame.rbxl [--plugin-dir ./dev-plugin]
   "name": "execute",
   "version": "1.0.0",
   "description": "Execute Lua code in Roblox Studio",
-  "author": "white-dragon-tools",
+  "author": "demiforge",
   "entry": "init.lua",
   "license": "MIT",
   "keywords": ["execute", "lua"],
@@ -403,12 +403,12 @@ Marketplace 是一个 Git 仓库，根目录包含 `marketplace.json`。分发�
 
 ```json
 {
-  "name": "Roblox Studio Hub Community Plugins",
+  "name": "Studio Hub Community Plugins",
   "plugins": [
     {
       "name": "execute",
       "description": "Execute Lua code in Roblox Studio",
-      "source": "white-dragon-tools/hub-plugin-execute"
+      "source": "demiforge/hub-plugin-execute"
     },
     {
       "name": "get-studio-info",
@@ -441,8 +441,8 @@ Marketplace 是一个 Git 仓库，根目录包含 `marketplace.json`。分发�
   "plugins": {
     "execute": {
       "version": "1.0.0",
-      "source": "white-dragon-tools/hub-plugin-execute",
-      "marketplace": "white-dragon-tools/hub-plugins",
+      "source": "demiforge/hub-plugin-execute",
+      "marketplace": "demiforge/hub-plugins",
       "installedAt": "2026-02-16T12:00:00Z",
       "hash": "sha256:abc123..."
     }
@@ -454,11 +454,11 @@ Marketplace 是一个 Git 仓库，根目录包含 `marketplace.json`。分发�
 
 ### 7.5 Rojo 配置
 
-**~/.roblox-studio-hub/default.project.json：**
+**~/.studio-hub/default.project.json：**
 
 ```json
 {
-  "name": ".roblox-studio-hub",
+  "name": ".studio-hub",
   "tree": {
     "$path": "runtime",
     "plugins": {

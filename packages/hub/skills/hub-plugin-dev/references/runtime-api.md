@@ -1,6 +1,6 @@
 # Runtime API Reference
 
-Complete API reference for the Roblox Studio Hub Runtime framework.
+Complete API reference for the Studio Hub Runtime framework.
 
 Source: `packages/runtime/src/init.lua`
 

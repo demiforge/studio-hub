@@ -103,7 +103,7 @@ switch (command) {
       const runParamsJson = process.argv[5];
       if (!runPlaceArg || !runMethod) {
         console.error(
-          "❌ 用法: roblox-studio-hub run <place.rbxl> <method> [paramsJSON]",
+          "❌ 用法: studio-hub run <place.rbxl> <method> [paramsJSON]",
         );
         process.exit(1);
       }
@@ -137,9 +137,9 @@ switch (command) {
 
 function showHelp(): void {
   console.log(`
-Roblox Studio Hub v${VERSION}
+Studio Hub v${VERSION}
 
-用法: roblox-studio-hub <command> [options]
+用法: studio-hub <command> [options]
 
 命令:
   serve                        启动服务器（前台运行）
@@ -167,24 +167,24 @@ Roblox Studio Hub v${VERSION}
   STUDIO_HUB_PORT              服务端口（默认: 35888）
 
 示例:
-  roblox-studio-hub open MyGame.rbxl                # 注入 Runtime 并打开
-  roblox-studio-hub status                         # 查看服务状态
-  roblox-studio-hub list                           # 列出所有 Studio
-  roblox-studio-hub info place:123456              # 查看 Studio 详情
-  roblox-studio-hub logs local:MyGame -n 50        # 查看最近 50 条日志
-  roblox-studio-hub exec place:123 -c "return 1+1" # 直接执行代码
-  roblox-studio-hub exec place:123 script.lua      # 执行 Lua 文件
-  roblox-studio-hub update                         # 更新到最新版本
+  studio-hub open MyGame.rbxl                # 注入 Runtime 并打开
+  studio-hub status                         # 查看服务状态
+  studio-hub list                           # 列出所有 Studio
+  studio-hub info place:123456              # 查看 Studio 详情
+  studio-hub logs local:MyGame -n 50        # 查看最近 50 条日志
+  studio-hub exec place:123 -c "return 1+1" # 直接执行代码
+  studio-hub exec place:123 script.lua      # 执行 Lua 文件
+  studio-hub update                         # 更新到最新版本
 
-使用 "roblox-studio-hub <command> -h" 查看命令详细帮助
+使用 "studio-hub <command> -h" 查看命令详细帮助
 `);
 }
 
 function showMcpHelp(): void {
   console.log(`
-Roblox Studio Hub - mcp 命令
+Studio Hub - mcp 命令
 
-用法: roblox-studio-hub mcp
+用法: studio-hub mcp
 
 描述:
   启动 MCP Server（Model Context Protocol），通过 stdio 传输协议
@@ -203,7 +203,7 @@ Claude Code 配置:
   在 .claude-plugin/plugin.json 中添加:
   {
     "mcp": {
-      "command": "roblox-studio-hub",
+      "command": "studio-hub",
       "args": ["mcp"]
     }
   }
@@ -212,7 +212,7 @@ Claude Code 配置:
   STUDIO_HUB_PORT    Hub 服务端口（默认: 35888）
 
 示例:
-  roblox-studio-hub mcp                    # 直接启动（调试用）
+  studio-hub mcp                    # 直接启动（调试用）
 `);
 }
 
@@ -228,9 +228,7 @@ function routePluginCommand(): void {
     case "install": {
       const target = process.argv[4];
       if (!target) {
-        console.error(
-          "❌ 用法: roblox-studio-hub plugin install <name|owner/repo>",
-        );
+        console.error("❌ 用法: studio-hub plugin install <name|owner/repo>");
         process.exit(1);
       }
       pluginInstall(target);
@@ -239,7 +237,7 @@ function routePluginCommand(): void {
     case "uninstall": {
       const name = process.argv[4];
       if (!name) {
-        console.error("❌ 用法: roblox-studio-hub plugin uninstall <name>");
+        console.error("❌ 用法: studio-hub plugin uninstall <name>");
         process.exit(1);
       }
       pluginUninstall(name);
@@ -273,9 +271,7 @@ function routeMarketplaceCommand(): void {
     case "add": {
       const repo = process.argv[4];
       if (!repo) {
-        console.error(
-          "❌ 用法: roblox-studio-hub marketplace add <owner/repo>",
-        );
+        console.error("❌ 用法: studio-hub marketplace add <owner/repo>");
         process.exit(1);
       }
       marketplaceAdd(repo);
@@ -284,9 +280,7 @@ function routeMarketplaceCommand(): void {
     case "remove": {
       const repo = process.argv[4];
       if (!repo) {
-        console.error(
-          "❌ 用法: roblox-studio-hub marketplace remove <owner/repo>",
-        );
+        console.error("❌ 用法: studio-hub marketplace remove <owner/repo>");
         process.exit(1);
       }
       marketplaceRemove(repo);
