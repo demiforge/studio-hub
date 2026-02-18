@@ -16,141 +16,126 @@ describe("parseExecArgs", () => {
     vi.restoreAllMocks();
   });
 
-  it("-c 短参数解析 studioId 和 code", () => {
+  it("method 作为第一位置参数", () => {
+    const result = parseExecArgs(["node", "hub", "exec", "execute"]);
+    expect(result).toEqual({ method: "execute" });
+  });
+
+  it("method + paramsJSON 两个位置参数", () => {
     const result = parseExecArgs([
       "node",
       "hub",
       "exec",
-      "local:Test",
-      "-c",
-      "print(1)",
+      "execute",
+      '{"code":"return 1"}',
     ]);
     expect(result).toEqual({
-      studioId: "local:Test",
-      code: "print(1)",
-      mode: "eval",
+      method: "execute",
+      paramsJson: '{"code":"return 1"}',
     });
   });
 
-  it("--code 长参数解析 code", () => {
+  it("无参数方法（如 getStudioInfo）", () => {
+    const result = parseExecArgs(["node", "hub", "exec", "getStudioInfo"]);
+    expect(result).toEqual({ method: "getStudioInfo" });
+  });
+
+  it("--target 短参数 -t", () => {
     const result = parseExecArgs([
       "node",
       "hub",
       "exec",
-      "local:Test",
-      "--code",
-      "print(2)",
+      "execute",
+      '{"code":"x"}',
+      "-t",
+      "server",
+    ]);
+    expect(result.target).toBe("server");
+  });
+
+  it("--target 长参数", () => {
+    const result = parseExecArgs([
+      "node",
+      "hub",
+      "exec",
+      "execute",
+      '{"code":"x"}',
+      "--target",
+      "client",
+    ]);
+    expect(result.target).toBe("client");
+  });
+
+  it("--studio 短参数 -s", () => {
+    const result = parseExecArgs([
+      "node",
+      "hub",
+      "exec",
+      "execute",
+      "-s",
+      "local:MyGame",
+    ]);
+    expect(result.studioId).toBe("local:MyGame");
+  });
+
+  it("--studio 长参数", () => {
+    const result = parseExecArgs([
+      "node",
+      "hub",
+      "exec",
+      "execute",
+      "--studio",
+      "place:123",
+    ]);
+    expect(result.studioId).toBe("place:123");
+  });
+
+  it("所有选项组合", () => {
+    const result = parseExecArgs([
+      "node",
+      "hub",
+      "exec",
+      "execute",
+      '{"code":"return 1"}',
+      "--target",
+      "server",
+      "--studio",
+      "local:MyGame",
     ]);
     expect(result).toEqual({
-      studioId: "local:Test",
-      code: "print(2)",
-      mode: "eval",
+      method: "execute",
+      paramsJson: '{"code":"return 1"}',
+      target: "server",
+      studioId: "local:MyGame",
     });
   });
 
-  it("无 -c 时解析文件路径", () => {
-    const result = parseExecArgs([
-      "node",
-      "hub",
-      "exec",
-      "local:Test",
-      "script.lua",
-    ]);
-    expect(result).toEqual({
-      studioId: "local:Test",
-      filePath: "script.lua",
-      mode: "eval",
-    });
-  });
-
-  it("-m 短参数解析 mode", () => {
-    const result = parseExecArgs([
-      "node",
-      "hub",
-      "exec",
-      "local:Test",
-      "-c",
-      "x",
-      "-m",
-      "play",
-    ]);
-    expect(result.mode).toBe("play");
-  });
-
-  it("--mode 长参数解析 mode", () => {
-    const result = parseExecArgs([
-      "node",
-      "hub",
-      "exec",
-      "local:Test",
-      "-c",
-      "x",
-      "--mode",
-      "run",
-    ]);
-    expect(result.mode).toBe("run");
-  });
-
-  it("缺少 studioId 时调用 process.exit(1)", () => {
+  it("缺少 method 时调用 process.exit(1)", () => {
     expect(() => parseExecArgs(["node", "hub", "exec"])).toThrow("exit");
     expect(exitSpy).toHaveBeenCalledWith(1);
   });
 
-  it("无效 mode 时调用 process.exit(1)", () => {
+  it("--target 后缺少值时调用 process.exit(1)", () => {
     expect(() =>
-      parseExecArgs([
-        "node",
-        "hub",
-        "exec",
-        "local:Test",
-        "-c",
-        "x",
-        "-m",
-        "invalid",
-      ]),
+      parseExecArgs(["node", "hub", "exec", "execute", "--target"]),
     ).toThrow("exit");
     expect(exitSpy).toHaveBeenCalledWith(1);
   });
 
-  it("-c 后缺少代码时调用 process.exit(1)", () => {
+  it("--studio 后缺少值时调用 process.exit(1)", () => {
     expect(() =>
-      parseExecArgs(["node", "hub", "exec", "local:Test", "-c"]),
+      parseExecArgs(["node", "hub", "exec", "execute", "--studio"]),
     ).toThrow("exit");
     expect(exitSpy).toHaveBeenCalledWith(1);
   });
-
-  it("既无 -c 也无文件路径时调用 process.exit(1)", () => {
-    expect(() => parseExecArgs(["node", "hub", "exec", "local:Test"])).toThrow(
-      "exit",
-    );
-    expect(exitSpy).toHaveBeenCalledWith(1);
-  });
 });
-
-// Mock fs for execCommand tests
-vi.mock("fs", async (importOriginal) => {
-  const actual = (await importOriginal()) as typeof import("fs");
-  return {
-    ...actual,
-    default: {
-      ...actual,
-      existsSync: vi.fn(actual.existsSync),
-      readFileSync: vi.fn(actual.readFileSync),
-    },
-    existsSync: vi.fn(actual.existsSync),
-    readFileSync: vi.fn(actual.readFileSync),
-  };
-});
-
-import fs from "fs";
-
-const mockExistsSync = fs.existsSync as unknown as ReturnType<typeof vi.fn>;
-const mockReadFileSync = fs.readFileSync as unknown as ReturnType<typeof vi.fn>;
 
 describe("execCommand", () => {
   let logSpy: ReturnType<typeof vi.spyOn>;
   let errorSpy: ReturnType<typeof vi.spyOn>;
   let exitSpy: ReturnType<typeof vi.spyOn>;
+
+  let origIsTTY: boolean | undefined;
 
   beforeEach(() => {
     logSpy = vi.spyOn(console, "log").mockImplementation(() => {});
@@ -158,137 +143,178 @@ describe("execCommand", () => {
     exitSpy = vi.spyOn(process, "exit").mockImplementation(() => {
       throw new Error("process.exit");
     });
+    // 防止 execCommand 尝试读取 stdin
+    origIsTTY = process.stdin.isTTY;
+    Object.defineProperty(process.stdin, "isTTY", {
+      value: true,
+      configurable: true,
+    });
   });
 
   afterEach(() => {
+    Object.defineProperty(process.stdin, "isTTY", {
+      value: origIsTTY,
+      configurable: true,
+    });
     vi.restoreAllMocks();
   });
 
-  it("内联代码执行成功", async () => {
-    globalThis.fetch = vi.fn().mockResolvedValue({
-      json: () => Promise.resolve({ success: true, result: 42 }),
+  it("单 Studio 自动选择并调用成功", async () => {
+    globalThis.fetch = vi.fn().mockImplementation((url: string) => {
+      if (
+        String(url).includes("/api/studios") &&
+        !String(url).includes("/call")
+      ) {
+        return Promise.resolve({
+          ok: true,
+          json: () =>
+            Promise.resolve({
+              studios: [{ id: "local:Test", placeName: "Test" }],
+            }),
+        });
+      }
+      return Promise.resolve({
+        json: () => Promise.resolve({ success: true, result: 42 }),
+      });
     });
 
     await execCommand({
-      studioId: "local:Test",
-      code: "return 42",
-      mode: "eval",
+      method: "execute",
+      paramsJson: '{"code":"return 42"}',
     });
 
     const output = logSpy.mock.calls.map((c: unknown[]) => c[0]).join("\n");
-    expect(output).toContain("执行成功");
     expect(output).toContain("42");
   });
 
-  it("执行失败显示错误信息", async () => {
-    globalThis.fetch = vi.fn().mockResolvedValue({
-      json: () =>
-        Promise.resolve({
-          success: false,
-          error: "Syntax error",
-        }),
+  it("无参数方法调用成功", async () => {
+    globalThis.fetch = vi.fn().mockImplementation((url: string) => {
+      if (
+        String(url).includes("/api/studios") &&
+        !String(url).includes("/call")
+      ) {
+        return Promise.resolve({
+          ok: true,
+          json: () =>
+            Promise.resolve({
+              studios: [{ id: "local:Test", placeName: "Test" }],
+            }),
+        });
+      }
+      return Promise.resolve({
+        json: () => Promise.resolve({ success: true, result: { placeId: 0 } }),
+      });
     });
 
-    await expect(
-      execCommand({ studioId: "local:Test", code: "bad code", mode: "eval" }),
-    ).rejects.toThrow("process.exit");
-
-    expect(errorSpy).toHaveBeenCalledWith(expect.stringContaining("执行失败"));
-  });
-
-  it("执行失败时显示服务端和客户端错误", async () => {
-    globalThis.fetch = vi.fn().mockResolvedValue({
-      json: () =>
-        Promise.resolve({
-          success: false,
-          errors: { server: "Server error", client: "Client error" },
-        }),
-    });
-
-    await expect(
-      execCommand({ studioId: "local:Test", code: "x", mode: "eval" }),
-    ).rejects.toThrow("process.exit");
-
-    expect(errorSpy).toHaveBeenCalledWith(
-      expect.stringContaining("服务端错误"),
-    );
-    expect(errorSpy).toHaveBeenCalledWith(
-      expect.stringContaining("客户端错误"),
-    );
-  });
-
-  it("执行成功时显示日志", async () => {
-    globalThis.fetch = vi.fn().mockResolvedValue({
-      json: () =>
-        Promise.resolve({
-          success: true,
-          logs: {
-            server: ["server log 1"],
-            client: ["client log 1"],
-          },
-        }),
-    });
-
-    await execCommand({ studioId: "local:Test", code: "x", mode: "eval" });
+    await execCommand({ method: "getStudioInfo" });
 
     const output = logSpy.mock.calls.map((c: unknown[]) => c[0]).join("\n");
-    expect(output).toContain("服务端日志");
-    expect(output).toContain("客户端日志");
+    expect(output).toContain("placeId");
   });
 
-  it("文件模式：文件不存在时报错退出", async () => {
-    mockExistsSync.mockReturnValue(false);
+  it("调用失败显示错误信息", async () => {
+    globalThis.fetch = vi.fn().mockImplementation((url: string) => {
+      if (
+        String(url).includes("/api/studios") &&
+        !String(url).includes("/call")
+      ) {
+        return Promise.resolve({
+          ok: true,
+          json: () =>
+            Promise.resolve({
+              studios: [{ id: "local:Test", placeName: "Test" }],
+            }),
+        });
+      }
+      return Promise.resolve({
+        json: () => Promise.resolve({ success: false, error: "Syntax error" }),
+      });
+    });
 
     await expect(
-      execCommand({
-        studioId: "local:Test",
-        filePath: "/nonexistent.lua",
-        mode: "eval",
-      }),
+      execCommand({ method: "execute", paramsJson: '{"code":"bad"}' }),
     ).rejects.toThrow("process.exit");
 
     expect(errorSpy).toHaveBeenCalledWith(
-      expect.stringContaining("文件不存在"),
+      expect.stringContaining("Syntax error"),
     );
   });
 
-  it("文件模式：读取文件并执行", async () => {
-    mockExistsSync.mockReturnValue(true);
-    mockReadFileSync.mockReturnValue("return 'from file'");
-
-    globalThis.fetch = vi.fn().mockResolvedValue({
-      json: () => Promise.resolve({ success: true, result: "from file" }),
-    });
-
-    await execCommand({
-      studioId: "local:Test",
-      filePath: "/test.lua",
-      mode: "eval",
-    });
-
-    expect(globalThis.fetch).toHaveBeenCalled();
-    const output = logSpy.mock.calls.map((c: unknown[]) => c[0]).join("\n");
-    expect(output).toContain("执行成功");
-  });
-
-  it("网络错误时报错退出", async () => {
+  it("Hub 未运行时报错", async () => {
     globalThis.fetch = vi
       .fn()
       .mockRejectedValue(new Error("Connection refused"));
 
-    await expect(
-      execCommand({ studioId: "local:Test", code: "x", mode: "eval" }),
-    ).rejects.toThrow("process.exit");
+    await expect(execCommand({ method: "execute" })).rejects.toThrow(
+      "process.exit",
+    );
 
-    expect(errorSpy).toHaveBeenCalledWith("❌ 请求失败:", "Connection refused");
+    expect(errorSpy).toHaveBeenCalledWith(
+      expect.stringContaining("Hub 服务未运行"),
+    );
+  });
+
+  it("无 Studio 连接时报错", async () => {
+    globalThis.fetch = vi.fn().mockResolvedValue({
+      ok: true,
+      json: () => Promise.resolve({ studios: [] }),
+    });
+
+    await expect(execCommand({ method: "execute" })).rejects.toThrow(
+      "process.exit",
+    );
+
+    expect(errorSpy).toHaveBeenCalledWith(
+      expect.stringContaining("没有连接的 Studio"),
+    );
+  });
+
+  it("--target 参数传递到请求体", async () => {
+    let capturedBody: string | undefined;
+    globalThis.fetch = vi
+      .fn()
+      .mockImplementation((url: string, opts?: RequestInit) => {
+        if (
+          String(url).includes("/api/studios") &&
+          !String(url).includes("/call")
+        ) {
+          return Promise.resolve({
+            ok: true,
+            json: () =>
+              Promise.resolve({
+                studios: [{ id: "local:Test", placeName: "Test" }],
+              }),
+          });
+        }
+        capturedBody = opts?.body as string;
+        return Promise.resolve({
+          json: () => Promise.resolve({ success: true, result: "ok" }),
+        });
+      });
+
+    await execCommand({
+      method: "execute",
+      paramsJson: '{"code":"x"}',
+      target: "server",
+    });
+
+    const body = JSON.parse(capturedBody!);
+    expect(body.target).toBe("server");
+    expect(body.method).toBe("execute");
   });
 });
 
 describe("showExecHelp", () => {
-  it("输出帮助信息", () => {
+  it("输出帮助信息包含关键内容", () => {
     const logSpy = vi.spyOn(console, "log").mockImplementation(() => {});
     showExecHelp();
-    expect(logSpy).toHaveBeenCalled();
+    const output = logSpy.mock.calls.map((c: unknown[]) => c[0]).join("\n");
+    expect(output).toContain("exec");
+    expect(output).toContain("method");
+    expect(output).toContain("--target");
+    expect(output).toContain("--studio");
+    expect(output).toContain("getStudioInfo");
+    expect(output).toContain("startGame");
     logSpy.mockRestore();
   });
 });

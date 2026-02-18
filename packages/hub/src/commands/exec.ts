@@ -1,117 +1,191 @@
-import path from "path";
-import fs from "fs";
-
 const PORT = parseInt(process.env.STUDIO_HUB_PORT || "35888", 10);
 
 export interface ExecArgs {
-  readonly studioId: string;
-  readonly code?: string;
-  readonly filePath?: string;
-  readonly mode: "eval" | "run" | "play";
+  readonly method: string;
+  readonly paramsJson?: string;
+  readonly target?: string;
+  readonly studioId?: string;
 }
 
 /**
  * 从 process.argv 解析 exec 命令参数
+ *
+ * studio-hub exec <method> [paramsJSON] [--target env] [--studio id]
  */
 export function parseExecArgs(argv: readonly string[]): ExecArgs {
-  const studioId = argv[3];
+  const rawArgs = argv.slice(3);
 
-  // 解析 -c 参数（直接执行代码）
-  const codeIndex = argv.indexOf("-c");
-  const codeIndexLong = argv.indexOf("--code");
-  const codeArgIndex = codeIndex !== -1 ? codeIndex : codeIndexLong;
+  let method: string | undefined;
+  let paramsJson: string | undefined;
+  let target: string | undefined;
+  let studioId: string | undefined;
 
-  // 解析 mode 参数
-  let mode: "eval" | "run" | "play" = "eval";
-  const modeIndex = argv.indexOf("-m");
-  const modeIndexLong = argv.indexOf("--mode");
-  const modeArgIndex = modeIndex !== -1 ? modeIndex : modeIndexLong;
-  if (modeArgIndex !== -1 && argv[modeArgIndex + 1]) {
-    const modeArg = argv[modeArgIndex + 1];
-    if (modeArg === "eval" || modeArg === "run" || modeArg === "play") {
-      mode = modeArg;
-    } else {
-      console.error(`❌ 无效的执行模式: ${modeArg}`);
-      console.error("   有效模式: eval, run, play");
-      process.exit(1);
+  let i = 0;
+  while (i < rawArgs.length) {
+    const arg = rawArgs[i];
+
+    if (arg === "--target" || arg === "-t") {
+      target = rawArgs[i + 1];
+      if (!target) {
+        console.error("❌ --target 需要指定执行环境 (server / client)");
+        process.exit(1);
+      }
+      i += 2;
+      continue;
     }
+
+    if (arg === "--studio" || arg === "-s") {
+      studioId = rawArgs[i + 1];
+      if (!studioId) {
+        console.error("❌ --studio 需要指定 Studio ID");
+        process.exit(1);
+      }
+      i += 2;
+      continue;
+    }
+
+    // 位置参数：第一个是 method，第二个是 paramsJSON
+    if (!method) {
+      method = arg;
+    } else if (paramsJson === undefined) {
+      paramsJson = arg;
+    }
+
+    i++;
   }
 
-  if (!studioId) {
-    console.error("❌ 缺少 studioId 参数");
-    console.error("   用法: studio-hub exec <studioId> <file.lua> [-m mode]");
+  if (!method) {
+    console.error("❌ 缺少 method 参数");
     console.error(
-      '         studio-hub exec <studioId> -c "lua code" [-m mode]',
+      "   用法: studio-hub exec <method> [paramsJSON] [--target env] [--studio id]",
     );
     process.exit(1);
   }
 
-  if (codeArgIndex !== -1) {
-    const codeArg = argv[codeArgIndex + 1];
-    if (!codeArg) {
-      console.error("❌ -c 参数需要提供 Lua 代码");
-      console.error('   用法: studio-hub exec <studioId> -c "print(1+1)"');
-      process.exit(1);
-    }
-    return { studioId, code: codeArg, mode };
-  }
-
-  const filePath = argv[4];
-  if (!filePath) {
-    console.error("❌ 缺少 Lua 文件路径或 -c 参数");
-    console.error("   用法: studio-hub exec <studioId> <file.lua> [-m mode]");
-    console.error(
-      '         studio-hub exec <studioId> -c "lua code" [-m mode]',
-    );
-    process.exit(1);
-  }
-
-  return { studioId, filePath, mode };
+  return { method, paramsJson, target, studioId };
 }
 
 /**
- * hub exec <studioId> <file.lua | -c code> [-m mode]
+ * 从 stdin 读取 JSON 参数
  */
-export async function execCommand(args: ExecArgs): Promise<void> {
-  const { studioId, mode } = args;
-
-  let code: string;
-  let sourceName: string;
-
-  if (args.code !== undefined) {
-    code = args.code;
-    sourceName = "<inline>";
-  } else {
-    const filePath = args.filePath!;
-    const absolutePath = path.isAbsolute(filePath)
-      ? filePath
-      : path.resolve(process.cwd(), filePath);
-
-    if (!fs.existsSync(absolutePath)) {
-      console.error(`❌ 文件不存在: ${absolutePath}`);
-      process.exit(1);
-    }
-
-    code = fs.readFileSync(absolutePath, "utf-8");
-    sourceName = path.basename(absolutePath);
+async function readStdinJson(): Promise<unknown> {
+  const chunks: Buffer[] = [];
+  for await (const chunk of process.stdin) {
+    chunks.push(chunk as Buffer);
   }
-
-  console.log(`📤 执行脚本: ${sourceName}`);
-  console.log(`   目标: ${studioId}`);
-  console.log(`   模式: ${mode}`);
-  console.log("");
+  const raw = Buffer.concat(chunks).toString("utf-8").trim();
+  if (!raw) return {};
 
   try {
+    return JSON.parse(raw);
+  } catch {
+    throw new Error("stdin 中的 JSON 无效");
+  }
+}
+
+interface StudioEntry {
+  readonly id: string;
+  readonly placeName: string;
+}
+
+/**
+ * 选择目标 Studio
+ *
+ * - 单个 Studio → 自动选择
+ * - 多个 Studio + --studio → 验证并返回
+ * - 多个 Studio + 无指定 → 报错并列出
+ * - 无 Studio → 报错
+ */
+async function selectStudio(studioId?: string): Promise<string> {
+  let response: Response;
+  try {
+    response = await fetch(`http://localhost:${PORT}/api/studios`);
+  } catch {
+    throw new Error(
+      "Hub 服务未运行。请先启动: studio-hub serve",
+    );
+  }
+
+  if (!response.ok) {
+    throw new Error(`Hub API 请求失败: ${response.status}`);
+  }
+
+  const data = (await response.json()) as {
+    studios: readonly StudioEntry[];
+  };
+
+  if (data.studios.length === 0) {
+    throw new Error(
+      "没有连接的 Studio。请先使用 'studio-hub open <place.rbxl>' 打开 Studio。",
+    );
+  }
+
+  if (data.studios.length === 1) {
+    return data.studios[0].id;
+  }
+
+  if (studioId) {
+    const found = data.studios.find((s) => s.id === studioId);
+    if (!found) {
+      const available = data.studios
+        .map((s) => `  - ${s.id} (${s.placeName})`)
+        .join("\n");
+      throw new Error(
+        `Studio "${studioId}" 不存在。可用的 Studio:\n${available}`,
+      );
+    }
+    return found.id;
+  }
+
+  const available = data.studios
+    .map((s) => `  - ${s.id} (${s.placeName})`)
+    .join("\n");
+  throw new Error(
+    `多个 Studio 连接中，请通过 --studio 指定目标:\n${available}`,
+  );
+}
+
+/**
+ * hub exec <method> [paramsJSON] [--target env] [--studio id]
+ *
+ * 调用已连接 Studio 的插件方法。与 run 对齐，区别是不管 Studio 生命周期。
+ * 结果输出到 stdout，状态/错误输出到 stderr。
+ */
+export async function execCommand(args: ExecArgs): Promise<void> {
+  const { method, target } = args;
+
+  // 解析参数：命令行 JSON 或 stdin
+  let params: unknown = {};
+  if (args.paramsJson) {
+    try {
+      params = JSON.parse(args.paramsJson);
+    } catch {
+      console.error(`❌ 无效的 JSON 参数: ${args.paramsJson}`);
+      process.exit(1);
+    }
+  } else if (!process.stdin.isTTY) {
+    try {
+      params = await readStdinJson();
+    } catch (e) {
+      console.error(`❌ ${(e as Error).message}`);
+      process.exit(1);
+    }
+  }
+
+  try {
+    const studioId = await selectStudio(args.studioId);
+
+    const body: Record<string, unknown> = { method, params, timeout: 30 };
+    if (target) {
+      body.target = target;
+    }
+
     const response = await fetch(
       `http://localhost:${PORT}/api/studios/${encodeURIComponent(studioId)}/call`,
       {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          method: "execute",
-          params: { code, mode },
-          timeout: 30,
-        }),
+        body: JSON.stringify(body),
       },
     );
 
@@ -119,47 +193,22 @@ export async function execCommand(args: ExecArgs): Promise<void> {
       success: boolean;
       result?: unknown;
       error?: string;
-      errors?: { server?: string; client?: string };
-      logs?: { server?: string[]; client?: string[] };
     };
 
     if (result.success) {
-      console.log("✅ 执行成功");
       if (result.result !== undefined) {
-        console.log("");
-        console.log("返回值:");
-        console.log(JSON.stringify(result.result, null, 2));
-      }
-      if (result.logs?.server?.length) {
-        console.log("");
-        console.log("服务端日志:");
-        result.logs.server.forEach((log: string) => console.log(`  ${log}`));
-      }
-      if (result.logs?.client?.length) {
-        console.log("");
-        console.log("客户端日志:");
-        result.logs.client.forEach((log: string) => console.log(`  ${log}`));
+        const output =
+          typeof result.result === "string"
+            ? result.result
+            : JSON.stringify(result.result, null, 2);
+        console.log(output);
       }
     } else {
-      console.error("❌ 执行失败");
-      if (result.error) {
-        console.error(`   ${result.error}`);
-      }
-      if (result.errors?.server) {
-        console.error("");
-        console.error("服务端错误:");
-        console.error(`  ${result.errors.server}`);
-      }
-      if (result.errors?.client) {
-        console.error("");
-        console.error("客户端错误:");
-        console.error(`  ${result.errors.client}`);
-      }
+      console.error(`❌ ${result.error ?? "调用失败"}`);
       process.exit(1);
     }
   } catch (err) {
-    console.error("❌ 请求失败:", (err as Error).message);
-    console.error("   请确保 Studio Hub 服务正在运行");
+    console.error(`❌ ${(err as Error).message}`);
     process.exit(1);
   }
 }
@@ -169,60 +218,51 @@ export function showExecHelp(): void {
 Studio Hub - exec 命令
 
 用法:
-  studio-hub exec <studioId> <file.lua> [options]
-  studio-hub exec <studioId> -c "<code>" [options]
+  studio-hub exec <method> [paramsJSON] [options]
+  echo '{"code":"..."}' | studio-hub exec <method>
 
 描述:
-  向指定的 Roblox Studio 实例发送 Lua 脚本并执行
+  调用已连接 Studio 的插件方法。需要先通过 hub open 打开 Studio。
+  参数与 hub run 对齐，区别是 exec 不需要指定 place 文件。
+  结果输出到 stdout，状态/错误输出到 stderr，便于管道组合。
 
 参数:
-  studioId      目标 Studio 的唯一标识符
-  file.lua      Lua 脚本文件路径（支持相对路径和绝对路径）
+  method        插件方法名（如 execute、getStudioInfo、startGame）
+  paramsJSON    方法参数（JSON 字符串），省略时从 stdin 读取
 
 选项:
-  -c, --code <code>  直接执行 Lua 代码字符串（替代文件）
-  -m, --mode <mode>  执行模式（默认: eval）
-  -h, --help         显示此帮助信息
+  --target, -t <env>    执行环境: server / client（play 模式必填）
+  --studio, -s <id>     目标 Studio ID（多个 Studio 连接时指定）
+  -h, --help            显示此帮助信息
 
 Studio ID 格式:
-  place:<placeId>    云场景，使用 PlaceId 标识
-                     例: place:123456789
-
-  local:<placeName>  本地文件，使用文件名标识
-                     例: local:MyGame.rbxl
-
-  path:<localPath>   本地文件，使用自定义路径标识
-                     例: path:D:/Projects/MyGame
-
-执行模式:
-  eval   直接执行模式（默认）
-         - 使用 loadstring 直接执行代码
-         - 适合简单脚本、快速测试
-
-  run    服务端测试模式
-         - 通过 StudioTestService 执行
-         - 适合测试服务端逻辑
-
-  play   完整 Play 模式
-         - 启动完整的游戏测试（服务端 + 客户端）
-         - 适合端到端测试
+  place:<placeId>       云场景      例: place:123456789
+  local:<placeName>     本地文件    例: local:MyGame.rbxl
+  path:<absolutePath>   绝对路径    例: path:/Users/me/MyGame.rbxl
 
 示例:
-  # 直接执行 Lua 代码
-  studio-hub exec place:123456 -c "return 1+1"
-  studio-hub exec local:MyGame -c "print('hello')"
+  # 执行 Lua 代码
+  studio-hub exec execute '{"code":"return 1+1"}'
 
-  # 执行 Lua 文件
-  studio-hub exec place:123456 script.lua
-  studio-hub exec local:MyGame test.lua -m run
+  # 执行本地文件（x-file 协议）
+  studio-hub exec execute '{"code":"file:///path/to/script.lua"}'
 
-  # 使用 play 模式
-  studio-hub exec place:123456 test.lua --mode play
+  # 获取 Studio 信息
+  studio-hub exec getStudioInfo
 
-返回值:
-  脚本可以使用 return 语句返回值，支持以下类型:
-  - 基本类型: string, number, boolean, nil
-  - 表: 会被序列化为 JSON
+  # 启动/停止游戏
+  studio-hub exec startGame
+  studio-hub exec stopGame
+
+  # play 模式 — 指定执行环境
+  studio-hub exec execute '{"code":"return 1+1"}' --target server
+  studio-hub exec execute '{"code":"return game.Players.LocalPlayer.Name"}' -t client
+
+  # 从 stdin 传参
+  echo '{"code":"return game.PlaceId"}' | studio-hub exec execute
+
+  # 多 Studio — 指定目标
+  studio-hub exec execute '{"code":"return 1+1"}' --studio local:MyGame.rbxl
 
 环境变量:
   STUDIO_HUB_PORT  Hub 服务端口（默认: 35888）
