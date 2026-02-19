@@ -207,6 +207,8 @@ Studio 选择:
 Claude Code 配置:
   在 .claude-plugin/plugin.json 中添加:
   {
+    "name": "studio-hub",
+    "version": "${VERSION}",
     "mcp": {
       "command": "studio-hub",
       "args": ["mcp"]

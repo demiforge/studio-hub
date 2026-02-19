@@ -220,8 +220,8 @@ Studio Hub - exec 命令
   echo '{"code":"..."}' | studio-hub exec <method>
 
 描述:
-  调用已连接 Studio 的插件方法。需要先通过 hub open 打开 Studio。
-  参数与 hub run 对齐，区别是 exec 不需要指定 place 文件。
+  调用已连接 Studio 的插件方法。需要先通过 studio-hub open 打开 Studio。
+  参数与 studio-hub run 对齐，区别是 exec 不需要指定 place 文件。
   结果输出到 stdout，状态/错误输出到 stderr，便于管道组合。
 
 参数:

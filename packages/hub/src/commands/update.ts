@@ -68,7 +68,7 @@ export async function updateHub(version: string): Promise<void> {
     // 提示更新插件
     console.log("");
     console.log("💡 提示: 如果插件有更新，请运行:");
-    console.log("   studio-hub install-plugin");
+    console.log("   studio-hub plugin update");
     console.log("");
   } catch (err) {
     console.error("");

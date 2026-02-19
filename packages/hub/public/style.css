@@ -295,6 +295,19 @@ main {
 .btn-primary:hover { background: #22c55e; }
 .btn-primary:disabled { background: #666; cursor: not-allowed; }
 
+.x-file-wrapper { display: flex; flex-direction: column; gap: 6px; }
+.btn-file-pick {
+  align-self: flex-start;
+  padding: 4px 12px;
+  background: #333;
+  color: #ccc;
+  border: 1px solid #555;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 0.8rem;
+}
+.btn-file-pick:hover { background: #444; }
+
 /* Result Box */
 .result-box {
   background: #252542;

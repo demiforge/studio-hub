@@ -383,7 +383,7 @@ describe("marketplace CLI commands", () => {
         expect.stringContaining("📭 未添加任何 marketplace"),
       );
       expect(mockConsoleLog).toHaveBeenCalledWith(
-        expect.stringContaining("使用 hub marketplace add owner/repo 添加"),
+        expect.stringContaining("使用 studio-hub marketplace add"),
       );
     });
 

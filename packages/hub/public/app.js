@@ -85,8 +85,10 @@ function handleEvent(event) {
   switch (event.type) {
     case "studio_connected": {
       const studio = event.data.studio;
-      studiosCache = studiosCache.filter((s) => s.id !== studio.id);
-      studiosCache.push(studio);
+      studiosCache = [
+        ...studiosCache.filter((s) => s.id !== studio.id),
+        studio,
+      ];
       renderStudios();
       break;
     }
@@ -102,11 +104,10 @@ function handleEvent(event) {
     }
     case "studio_state_changed": {
       const { studioId, gameState } = event.data;
-      const studio = studiosCache.find((s) => s.id === studioId);
-      if (studio) {
-        studio.gameState = gameState;
-        renderStudios();
-      }
+      studiosCache = studiosCache.map((s) =>
+        s.id === studioId ? { ...s, gameState } : s,
+      );
+      renderStudios();
       break;
     }
   }
@@ -146,7 +147,7 @@ function renderStudios() {
         '<div class="studio-card' +
         (s.id === selectedStudioId ? " selected" : "") +
         '" data-id="' +
-        s.id +
+        escapeHtml(s.id) +
         '">' +
         '<div class="studio-info">' +
         '<div class="studio-name">' +
@@ -160,12 +161,12 @@ function renderStudios() {
         '<span class="badge ' +
         typeClass +
         '">' +
-        s.type +
+        escapeHtml(s.type) +
         "</span>" +
         '<span class="badge ' +
         stateClass +
         '">' +
-        (s.gameState || "edit") +
+        escapeHtml(s.gameState || "edit") +
         "</span>" +
         "</div>" +
         "</div>"
@@ -217,7 +218,7 @@ function renderToolSelector() {
         '<button class="tool-btn' +
         (m.name === selectedToolName ? " active" : "") +
         '" data-tool="' +
-        m.name +
+        escapeHtml(m.name) +
         '">' +
         escapeHtml(m.name) +
         "</button>"
@@ -246,6 +247,7 @@ function getMergedMethods(studio) {
         name: pt.name,
         description: pt.description,
         inputSchema: pt.inputSchema,
+        target: pt.target,
         web: pt.web,
       });
     }
@@ -265,20 +267,19 @@ function renderToolForm() {
 
   // Check if tool has a dedicated web page
   const fullWebPath = toolWebPathsCache[method.name];
-  if (fullWebPath) {
-    // Hide form + result, show iframe as primary UI
-    toolForm.style.display = "none";
-    document.querySelector(".result-section").style.display = "none";
+  if (fullWebPath && fullWebPath.startsWith("/plugins/")) {
+    // Show iframe below form (README: "在表单下方加载对应的插件页面")
     toolWebIframe.src = fullWebPath;
     toolWebSection.style.display = "";
-    return;
+  } else {
+    // No web page — hide iframe
+    toolWebSection.style.display = "none";
+    toolWebIframe.src = "about:blank";
   }
 
-  // No web page — show standard form, hide iframe
+  // Always show form and result section
   toolForm.style.display = "";
   document.querySelector(".result-section").style.display = "";
-  toolWebSection.style.display = "none";
-  toolWebIframe.src = "about:blank";
 
   const schema = method.inputSchema || { type: "object", properties: {} };
   const properties = schema.properties || {};
@@ -306,7 +307,14 @@ function renderToolForm() {
       "<label>Target:</label>" +
       '<select id="targetSelect">' +
       method.target
-        .map((t) => '<option value="' + t + '">' + t + "</option>")
+        .map(
+          (t) =>
+            '<option value="' +
+            escapeHtml(t) +
+            '">' +
+            escapeHtml(t) +
+            "</option>",
+        )
         .join("") +
       "</select></div>";
   }
@@ -332,6 +340,27 @@ function renderToolForm() {
   document
     .getElementById("executeBtn")
     .addEventListener("click", executeSelectedTool);
+
+  // Bind file picker buttons (x-file fields)
+  toolForm.querySelectorAll(".btn-file-pick").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const fieldName = btn.dataset.field;
+      const picker = document.getElementById("filePicker_" + fieldName);
+      if (!picker) return;
+      picker.onchange = function () {
+        const file = picker.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = function () {
+          const textarea = document.getElementById("field_" + fieldName);
+          if (textarea) textarea.value = reader.result;
+        };
+        reader.readAsText(file);
+        picker.value = "";
+      };
+      picker.click();
+    });
+  });
 }
 
 // Render a single form field from JSON Schema property
@@ -358,11 +387,18 @@ function renderFormField(name, prop, isRequired) {
         .join("") +
       "</select>";
   } else if (prop.type === "string" && prop["x-file"]) {
-    // x-file → textarea (file:// URI or content)
+    // x-file → textarea + file picker button (📁)
     input =
+      '<div class="x-file-wrapper">' +
       '<textarea id="field_' +
       name +
-      '" rows="6" placeholder="Enter code or file:// path"></textarea>';
+      '" rows="6" placeholder="Enter code or file:// path"></textarea>' +
+      '<input type="file" id="filePicker_' +
+      name +
+      '" style="display:none">' +
+      '<button type="button" class="btn-file-pick" data-field="' +
+      escapeHtml(name) +
+      '">\u{1F4C1} Choose File</button></div>';
   } else if (prop.type === "string") {
     // Plain string → input or textarea for long text
     input =

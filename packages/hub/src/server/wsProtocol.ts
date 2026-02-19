@@ -100,7 +100,7 @@ export function parseUpstreamMessage(raw: string): UpstreamMessage {
     throw new Error(`unknown type: ${parsed.type}`);
   }
 
-  // hello 消息必须包含关键字段
+  // 各消息类型的关键字段校验
   if (parsed.type === "hello") {
     if (!parsed.studioInfo || typeof parsed.studioInfo !== "object") {
       throw new Error("hello: missing or invalid studioInfo");
@@ -110,6 +110,28 @@ export function parseUpstreamMessage(raw: string): UpstreamMessage {
     }
     if (parsed.gameState !== "edit" && parsed.gameState !== "play") {
       throw new Error("hello: missing or invalid gameState");
+    }
+  } else if (parsed.type === "result") {
+    if (typeof parsed.id !== "string" || parsed.id === "") {
+      throw new Error("result: missing id");
+    }
+    if (
+      !parsed.payload ||
+      typeof parsed.payload !== "object" ||
+      typeof parsed.payload.success !== "boolean"
+    ) {
+      throw new Error("result: missing or invalid payload");
+    }
+  } else if (parsed.type === "state") {
+    if (parsed.gameState !== "edit" && parsed.gameState !== "play") {
+      throw new Error("state: invalid gameState");
+    }
+  } else if (parsed.type === "notify") {
+    if (typeof parsed.event !== "string") {
+      throw new Error("notify: missing event");
+    }
+    if (parsed.data === undefined) {
+      throw new Error("notify: missing data");
     }
   }
 

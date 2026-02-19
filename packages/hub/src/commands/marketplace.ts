@@ -187,7 +187,7 @@ export function marketplaceList(): void {
 
   if (config.marketplaces.length === 0) {
     console.log("\n📭 未添加任何 marketplace");
-    console.log("   使用 hub marketplace add owner/repo 添加\n");
+    console.log("   使用 studio-hub marketplace add <owner/repo> 添加\n");
     return;
   }
 
@@ -280,8 +280,8 @@ Studio Hub - marketplace 命令
   管理 Hub 插件的分发源。Marketplace 是包含 marketplace.json 的 GitHub 仓库。
 
 示例:
-  studio-hub marketplace add demiforge/hub-plugins
+  studio-hub marketplace add demiforge/studio-hub
   studio-hub marketplace list
-  studio-hub marketplace remove demiforge/hub-plugins
+  studio-hub marketplace remove demiforge/studio-hub
 `);
 }

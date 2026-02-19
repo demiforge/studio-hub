@@ -135,7 +135,9 @@ export async function pluginInstall(nameOrRepo: string): Promise<void> {
 
     if (!result) {
       console.error(`❌ 未找到插件: ${nameOrRepo}`);
-      console.error("   请先添加 marketplace: hub marketplace add owner/repo");
+      console.error(
+        "   请先添加 marketplace: studio-hub marketplace add <owner/repo>",
+      );
       process.exit(1);
     }
 
@@ -253,7 +255,7 @@ export function pluginList(): void {
 
   if (entries.length === 0) {
     console.log("\n📭 未安装任何 Hub 插件");
-    console.log("   使用 hub plugin install <name> 安装\n");
+    console.log("   使用 studio-hub plugin install <name> 安装\n");
     return;
   }
 

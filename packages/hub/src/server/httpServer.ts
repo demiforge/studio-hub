@@ -128,12 +128,13 @@ function registerStudioRoutes(ctx: RouteContext): void {
   app.get("/api/studios/:id", (req: Request, res: Response) => {
     const studio = ctx.resolveStudio(req.params.id);
     if (!studio) {
-      res.status(404).json({ error: "Studio not found" });
+      res.status(404).json({ success: false, error: "Studio not found" });
       return;
     }
     res.json({
       id: studio.id,
       type: studio.type,
+      placeId: studio.placeId || undefined,
       placeName: studio.placeName,
       gameState: studio.gameState,
       connectedAt: studio.connectedAt.toISOString(),
@@ -144,7 +145,7 @@ function registerStudioRoutes(ctx: RouteContext): void {
   app.get("/api/studios/:id/methods", (req: Request, res: Response) => {
     const studio = ctx.resolveStudio(req.params.id);
     if (!studio) {
-      res.status(404).json({ error: "Studio not found" });
+      res.status(404).json({ success: false, error: "Studio not found" });
       return;
     }
     res.json({
@@ -158,11 +159,12 @@ function registerStudioRoutes(ctx: RouteContext): void {
   app.get("/api/studios/:id/logs", (req: Request, res: Response) => {
     const studio = ctx.resolveStudio(req.params.id);
     if (!studio) {
-      res.status(404).json({ error: "Studio not found" });
+      res.status(404).json({ success: false, error: "Studio not found" });
       return;
     }
+    const rawLimit = parseInt(req.query.limit as string, 10);
     const limit = Math.min(
-      Math.max(parseInt(req.query.limit as string, 10) || 100, 1),
+      Math.max(Number.isNaN(rawLimit) ? 100 : rawLimit, 1),
       1000,
     );
     const logs = studioManager.getLogs(studio.id, limit);
@@ -176,7 +178,9 @@ function registerCallRoute(ctx: RouteContext): void {
   app.post("/api/studios/:id/call", async (req: Request, res: Response) => {
     const body = req.body as Record<string, unknown> | undefined;
     if (!body || typeof body !== "object") {
-      res.status(400).json({ error: "Request body is required" });
+      res
+        .status(400)
+        .json({ success: false, error: "Request body is required" });
       return;
     }
 
@@ -193,13 +197,24 @@ function registerCallRoute(ctx: RouteContext): void {
     };
 
     if (!method) {
-      res.status(400).json({ error: "method is required" });
+      res.status(400).json({ success: false, error: "method is required" });
+      return;
+    }
+
+    if (
+      timeout !== undefined &&
+      (typeof timeout !== "number" || timeout <= 0 || !Number.isFinite(timeout))
+    ) {
+      res.status(400).json({
+        success: false,
+        error: "timeout must be a positive number",
+      });
       return;
     }
 
     const studio = ctx.resolveStudio(req.params.id);
     if (!studio) {
-      res.status(404).json({ error: "Studio not found" });
+      res.status(404).json({ success: false, error: "Studio not found" });
       return;
     }
 
@@ -222,6 +237,21 @@ function registerCallRoute(ctx: RouteContext): void {
       res.status(400).json({
         success: false,
         error: `Method "${method}" requires context "${methodDescriptor.context}", but studio is in "${studio.gameState}" state`,
+      });
+      return;
+    }
+
+    // target 校验：play 模式下，声明了 target 的方法必须提供 target
+    const pluginTool = pluginTools.find((t) => t.name === method);
+    if (
+      studio.gameState === "play" &&
+      !target &&
+      pluginTool?.target &&
+      pluginTool.target.length > 0
+    ) {
+      res.status(400).json({
+        success: false,
+        error: `"target" is required when studio is in play mode ("server" or "client")`,
       });
       return;
     }
@@ -310,13 +340,15 @@ function registerNotificationRoutes(ctx: RouteContext): void {
     };
 
     if (!event || !subscriberId) {
-      res.status(400).json({ error: "event and subscriberId are required" });
+      res
+        .status(400)
+        .json({ success: false, error: "event and subscriberId are required" });
       return;
     }
 
     const studio = ctx.resolveStudio(req.params.id);
     if (!studio) {
-      res.status(404).json({ error: "Studio not found" });
+      res.status(404).json({ success: false, error: "Studio not found" });
       return;
     }
 
@@ -324,7 +356,7 @@ function registerNotificationRoutes(ctx: RouteContext): void {
       /* HTTP subscribers poll for notifications */
     });
 
-    res.json({ event, subscriberId });
+    res.json({ success: true, event, subscriberId });
   });
 
   app.post("/api/studios/:id/unsubscribe", (req: Request, res: Response) => {
@@ -334,18 +366,20 @@ function registerNotificationRoutes(ctx: RouteContext): void {
     };
 
     if (!event || !subscriberId) {
-      res.status(400).json({ error: "event and subscriberId are required" });
+      res
+        .status(400)
+        .json({ success: false, error: "event and subscriberId are required" });
       return;
     }
 
     const studio = ctx.resolveStudio(req.params.id);
     if (!studio) {
-      res.status(404).json({ error: "Studio not found" });
+      res.status(404).json({ success: false, error: "Studio not found" });
       return;
     }
 
     subscriptionManager.unsubscribe(studio.id, event, subscriberId);
-    res.json({ event, subscriberId });
+    res.json({ success: true, event, subscriberId });
   });
 }
 

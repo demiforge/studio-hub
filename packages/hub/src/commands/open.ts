@@ -11,7 +11,7 @@ export interface OpenOptions {
 }
 
 /**
- * Parse open command arguments: hub open [--plugin-dir <dir>]... <place.rbxl>
+ * Parse open command arguments: studio-hub open <place.rbxl> [--plugin-dir <dir>]...
  */
 export function parseOpenArgs(argv: ReadonlyArray<string>): OpenOptions {
   const pluginDirs: string[] = [];
@@ -62,13 +62,13 @@ export function parseOpenArgs(argv: ReadonlyArray<string>): OpenOptions {
 }
 
 /**
- * hub open [--plugin-dir <dir>]... <place.rbxl> — 注入 Runtime 并打开 Studio
+ * studio-hub open <place.rbxl> [--plugin-dir <dir>]... — 注入 Runtime 并打开 Studio
  */
 export async function openStudio(opts: OpenOptions): Promise<void> {
   if (!opts.placeArg) {
     console.error("❌ 缺少 place 文件路径");
     console.error(
-      "   用法: studio-hub open [--plugin-dir <dir>]... <place.rbxl>",
+      "   用法: studio-hub open <place.rbxl> [--plugin-dir <dir>]...",
     );
     process.exit(1);
   }
@@ -113,7 +113,7 @@ export async function openStudio(opts: OpenOptions): Promise<void> {
         for (const name of missing) {
           console.warn(`   - ${name}`);
         }
-        console.warn(`   使用 hub plugin install <name> 安装`);
+        console.warn(`   使用 studio-hub plugin install <name> 安装`);
       }
     }
   }
@@ -144,7 +144,7 @@ export function showOpenHelp(): void {
   console.log(`
 Studio Hub - open 命令
 
-用法: studio-hub open [选项] <place.rbxl>
+用法: studio-hub open <place.rbxl> [选项]
 
 描述:
   将 Hub Runtime 注入到指定的 .rbxl 文件中，然后在 Roblox Studio 中打开。
@@ -164,7 +164,7 @@ Studio Hub - open 命令
 
 示例:
   studio-hub open MyGame.rbxl
-  studio-hub open --plugin-dir ./my-plugins game.rbxl
-  studio-hub open -p ./plugin-a -p ./plugin-b game.rbxl
+  studio-hub open MyGame.rbxl --plugin-dir ./my-plugins
+  studio-hub open MyGame.rbxl -p ./plugin-a -p ./plugin-b
 `);
 }

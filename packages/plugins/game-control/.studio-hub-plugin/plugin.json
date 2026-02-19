@@ -3,6 +3,7 @@
   "version": "1.0.0",
   "description": "Start and stop the game in Roblox Studio. Hub-side operations using physical automation.",
   "author": "demiforge",
+  "license": "MIT",
   "hubSide": true,
   "tools": [
     {
@@ -16,7 +17,7 @@
             "type": "string",
             "enum": ["play", "run"],
             "default": "play",
-            "description": "play (client+server, default) or run (server only, like F8 — not yet supported)"
+            "description": "Game start mode: play (client+server, default)"
           }
         }
       }

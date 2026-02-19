@@ -103,8 +103,16 @@ function collectPluginDirsToMap(
   if (!fs.existsSync(parentDir)) return;
   const entries = fs.readdirSync(parentDir, { withFileTypes: true });
   for (const entry of entries) {
-    if (!entry.isDirectory()) continue;
     const dirPath = path.join(parentDir, entry.name);
+    try {
+      if (
+        !entry.isDirectory() &&
+        !(entry.isSymbolicLink() && fs.statSync(dirPath).isDirectory())
+      )
+        continue;
+    } catch {
+      continue; // skip broken symlinks
+    }
     const pluginName = readPluginName(dirPath);
     pluginMap.set(pluginName, dirPath);
   }

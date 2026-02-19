@@ -107,6 +107,89 @@ describe("parseUpstreamMessage", () => {
       parseUpstreamMessage(JSON.stringify({ type: "unknown" })),
     ).toThrow("unknown type");
   });
+
+  it("result 缺少 id 应抛错", () => {
+    expect(() =>
+      parseUpstreamMessage(
+        JSON.stringify({ type: "result", payload: { success: true } }),
+      ),
+    ).toThrow("result: missing id");
+  });
+
+  it("result 缺少 payload 应抛错", () => {
+    expect(() =>
+      parseUpstreamMessage(JSON.stringify({ type: "result", id: "1" })),
+    ).toThrow("result: missing or invalid payload");
+  });
+
+  it("state 无效 gameState 应抛错", () => {
+    expect(() =>
+      parseUpstreamMessage(
+        JSON.stringify({ type: "state", gameState: "invalid" }),
+      ),
+    ).toThrow("state: invalid gameState");
+  });
+
+  it("notify 缺少 event 应抛错", () => {
+    expect(() =>
+      parseUpstreamMessage(JSON.stringify({ type: "notify", data: {} })),
+    ).toThrow("notify: missing event");
+  });
+
+  it("notify 缺少 data 应抛错", () => {
+    expect(() =>
+      parseUpstreamMessage(JSON.stringify({ type: "notify", event: "test" })),
+    ).toThrow("notify: missing data");
+  });
+
+  it("result id 为空字符串应抛错", () => {
+    expect(() =>
+      parseUpstreamMessage(
+        JSON.stringify({
+          type: "result",
+          id: "",
+          payload: { success: true },
+        }),
+      ),
+    ).toThrow("result: missing id");
+  });
+
+  it("hello 缺少 studioInfo 应抛错", () => {
+    expect(() =>
+      parseUpstreamMessage(
+        JSON.stringify({
+          type: "hello",
+          methods: [],
+          gameState: "edit",
+        }),
+      ),
+    ).toThrow("hello: missing or invalid studioInfo");
+  });
+
+  it("hello 缺少 methods 应抛错", () => {
+    expect(() =>
+      parseUpstreamMessage(
+        JSON.stringify({
+          type: "hello",
+          studioInfo: { placeId: 0, placeName: "Test" },
+          gameState: "edit",
+        }),
+      ),
+    ).toThrow("hello: missing or invalid methods");
+  });
+
+  it("hello 无效 gameState 应抛错", () => {
+    expect(() =>
+      parseUpstreamMessage(
+        JSON.stringify({
+          type: "hello",
+          studioInfo: { placeId: 0, placeName: "Test" },
+          methods: [],
+          gameState: "invalid",
+        }),
+      ),
+    ).toThrow("hello: missing or invalid gameState");
+  });
 });
 
 // ==================== serializeDownstreamMessage ====================
@@ -140,6 +223,21 @@ describe("serializeDownstreamMessage", () => {
     expect(parsed.params).toEqual({ code: "print('hi')" });
   });
 
+  it("应序列化带 target 的 command 消息", () => {
+    const msg: DownstreamMessage = {
+      type: "command",
+      id: "cmd-2",
+      method: "execute",
+      params: { code: "return 1" },
+      target: "server",
+    };
+
+    const raw = serializeDownstreamMessage(msg);
+    const parsed = JSON.parse(raw);
+    expect(parsed.type).toBe("command");
+    expect(parsed.target).toBe("server");
+  });
+
   it("应序列化 subscribe 消息", () => {
     const msg: DownstreamMessage = {
       type: "subscribe",
@@ -161,6 +259,7 @@ describe("serializeDownstreamMessage", () => {
     const raw = serializeDownstreamMessage(msg);
     const parsed = JSON.parse(raw);
     expect(parsed.type).toBe("unsubscribe");
+    expect(parsed.event).toBe("selection-changed");
   });
 
   it("应序列化 ping 消息", () => {
