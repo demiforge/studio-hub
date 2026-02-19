@@ -128,6 +128,7 @@ export async function showStudioInfo(studioId: string): Promise<void> {
       gameId?: number;
       userId?: number;
       localPath?: string;
+      gameState?: string;
       connectedAt: string;
       clientCount: number;
     };
@@ -141,12 +142,35 @@ export async function showStudioInfo(studioId: string): Promise<void> {
   ID:         ${studio.id}
   类型:       ${studio.type === "place" ? "云场景" : "本地文件"}
   场景名称:   ${studio.placeName}
+  游戏状态:   ${studio.gameState === "play" ? "▶ play（运行中）" : "✏️ edit（编辑模式）"}
   ${studio.placeId ? `Place ID:   ${studio.placeId}` : ""}
   ${studio.gameId ? `Game ID:    ${studio.gameId}` : ""}
   ${studio.localPath ? `本地路径:   ${studio.localPath}` : ""}
   连接时间:   ${connectedAt.toLocaleString()}
   已连接:     ${duration}
 `);
+
+    // 获取方法列表
+    const methodsResponse = await fetch(
+      `http://localhost:${PORT}/api/studios/${encodeURIComponent(studioId)}/methods`,
+    );
+    if (methodsResponse.ok) {
+      const methodsData = (await methodsResponse.json()) as {
+        methods: Array<{
+          name: string;
+          description: string;
+          context?: string;
+        }>;
+      };
+      if (methodsData.methods.length > 0) {
+        console.log(`  可用方法 (${methodsData.methods.length} 个):`);
+        for (const m of methodsData.methods) {
+          const ctx = m.context ?? "both";
+          console.log(`    ${m.name} [${ctx}] — ${m.description}`);
+        }
+        console.log("");
+      }
+    }
   } catch (err) {
     console.error("❌ 请求失败:", (err as Error).message);
     console.error("   请确保 Studio Hub 服务正在运行");

@@ -34,10 +34,24 @@ export function createWsServer(deps: WsServerDeps): WebSocketServer {
 
   // 心跳 ping：定期发送 ping，检测并清理失联连接
   const PING_INTERVAL = 30_000;
+  const HEARTBEAT_TIMEOUT = 90_000; // 3 次 ping 未响应则认为失联
   const pingTimer = setInterval(() => {
+    const now = Date.now();
     for (const client of wss.clients) {
       if (client.readyState === 1) {
         client.send(serializeDownstreamMessage({ type: "ping" }));
+      }
+    }
+    // 检测超时并清理失联 Studio
+    for (const studio of studioManager.getAll()) {
+      if (now - studio.lastHeartbeat > HEARTBEAT_TIMEOUT) {
+        const ws = studioManager.getWs(studio.id);
+        if (ws) {
+          console.log(
+            `[WS] Studio ${studio.id} heartbeat timeout, terminating`,
+          );
+          ws.terminate();
+        }
       }
     }
   }, PING_INTERVAL);
@@ -99,7 +113,6 @@ export function createWsServer(deps: WsServerDeps): WebSocketServer {
           });
           break;
         case "pong":
-        case "ping":
           studioManager.heartbeat(studioId);
           break;
         case "notify":
@@ -166,9 +179,10 @@ function handleResult(
     ? msg.payload.runtimeLogs
     : [];
   const hubLogs = pending.runtimeLogs;
+  const { runtimeLogs: _stripped, ...rest } = msg.payload;
   pending.resolve({
-    ...msg.payload,
-    runtimeLogs: [...hubLogs, ...studioLogs],
+    ...rest,
+    logs: [...hubLogs, ...studioLogs],
   });
   pendingResults.delete(msg.id);
 }

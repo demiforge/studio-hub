@@ -154,14 +154,13 @@ export async function runCommand(options: RunOptions): Promise<void> {
           ? result.result
           : JSON.stringify(result.result, null, 2);
       console.log(output);
-      process.exit(0);
     } else {
       console.error(`❌ ${result.error ?? "调用失败"}`);
-      process.exit(1);
+      process.exitCode = 1;
     }
   } catch (err) {
     console.error("❌ 执行失败:", (err as Error).message);
-    process.exit(1);
+    process.exitCode = 1;
   } finally {
     if (server) {
       server.close();

@@ -40,9 +40,23 @@ function readManifest(pluginDir: string): PluginManifest | null {
  * 条件：web/ 源目录（非 dist）下存在 package.json
  */
 function detectDevMode(pluginDir: string, webField: string): boolean {
-  const webSourceDir = path.resolve(pluginDir, path.dirname(webField));
-  const packageJsonPath = path.join(webSourceDir, "package.json");
-  return fs.existsSync(packageJsonPath);
+  // web 字段指向 dist 产物时（如 "./web/dist"），检测其父目录（"./web/"）是否有 package.json
+  // web 字段直接指向源目录时（如 "./web"），检测该目录本身是否有 package.json
+  const webDir = path.resolve(pluginDir, webField);
+  const webParentDir = path.resolve(pluginDir, path.dirname(webField));
+
+  // 优先检测 web 字段指定目录自身
+  const directPkg = path.join(webDir, "package.json");
+  if (fs.existsSync(directPkg)) return true;
+
+  // 回退检测 web 字段父目录（适用于 "./web/dist" 场景）
+  // 但不能回退到插件根目录本身（避免误判）
+  if (webParentDir !== pluginDir) {
+    const parentPkg = path.join(webParentDir, "package.json");
+    if (fs.existsSync(parentPkg)) return true;
+  }
+
+  return false;
 }
 
 /** 活跃的 dev server 子进程 */
@@ -107,9 +121,10 @@ function spawnDevServer(
  * 创建反代中间件：将请求转发到 dev server
  * 在 dev server 就绪前返回 503
  */
-function createProxyMiddleware(
-  pluginName: string,
-): { middleware: express.RequestHandler; setPort: (port: number) => void } {
+function createProxyMiddleware(pluginName: string): {
+  middleware: express.RequestHandler;
+  setPort: (port: number) => void;
+} {
   let devPort: number | null = null;
 
   const setPort = (port: number) => {
@@ -158,6 +173,22 @@ export function cleanupDevServers(): void {
   devProcesses.length = 0;
 }
 
+/** 注册进程退出信号处理，确保 dev server 子进程被清理 */
+export function registerDevServerCleanup(): void {
+  const cleanup = () => {
+    cleanupDevServers();
+  };
+  process.on("exit", cleanup);
+  process.on("SIGINT", () => {
+    cleanup();
+    process.exit(0);
+  });
+  process.on("SIGTERM", () => {
+    cleanup();
+    process.exit(0);
+  });
+}
+
 /**
  * 扫描 pluginsDir 中有 web 字段的插件，挂载静态服务到 /plugins/<name>/
  * 如果插件 web/ 源目录含 package.json，启动 dev server 并反代
@@ -183,6 +214,15 @@ export function mountPluginWebRoutes(
     if (!manifest?.web) continue;
 
     const webRoot = path.resolve(pluginDir, manifest.web);
+
+    // 路径遍历防护：确保 webRoot 在 pluginDir 范围内
+    if (!webRoot.startsWith(path.resolve(pluginDir))) {
+      console.warn(
+        `[PluginWeb] Rejecting path traversal in plugin ${manifest.name}: ${manifest.web}`,
+      );
+      continue;
+    }
+
     const mountPath = `/plugins/${manifest.name}`;
     const isDevMode = detectDevMode(pluginDir, manifest.web);
 

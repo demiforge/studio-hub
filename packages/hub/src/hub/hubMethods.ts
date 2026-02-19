@@ -83,11 +83,7 @@ export async function executeHubMethod(
     case "startGame": {
       const mode = typeof params.mode === "string" ? params.mode : "play";
       if (mode === "run") {
-        return {
-          success: false,
-          error:
-            'run mode (F8, server only) is not yet supported. Use mode "play" (F5) instead.',
-        };
+        return rspoGameControl(studio.localPath, "start-run");
       }
       return rspoGameControl(studio.localPath, "start");
     }
@@ -103,7 +99,7 @@ export async function executeHubMethod(
  */
 async function rspoGameControl(
   placePath: string,
-  action: "start" | "stop",
+  action: "start" | "stop" | "start-run",
 ): Promise<HubMethodResult> {
   try {
     const { stdout } = await execFileAsync(

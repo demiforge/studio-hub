@@ -55,12 +55,12 @@ function Runtime:executeHandler(method: string, params: { [string]: any }, conte
 	return pcall(handler, params or {}, context)
 end
 
-function Runtime:call(method: string, params: { [string]: any }?): any
+function Runtime:call(method: string, params: { [string]: any }?, context: { target: string?, gameState: string? }?): any
 	local handler = self._handlers[method]
 	if not handler then
 		error("Unknown method: " .. tostring(method))
 	end
-	return handler(params or {})
+	return handler(params or {}, context)
 end
 
 -- === Notification API ===

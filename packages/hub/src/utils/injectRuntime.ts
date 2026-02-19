@@ -115,7 +115,10 @@ function collectPluginDirsToMap(
  * vs a parent of multiple plugins
  */
 function isPluginDir(dir: string): boolean {
-  return fs.existsSync(path.join(dir, "default.project.json"));
+  return (
+    fs.existsSync(path.join(dir, "default.project.json")) ||
+    fs.existsSync(path.join(dir, ".studio-hub-plugin", "plugin.json"))
+  );
 }
 
 /**

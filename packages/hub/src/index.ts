@@ -79,9 +79,14 @@ switch (command) {
   case "uninstall":
   case "start":
   case "stop":
-    isHelp(process.argv[3])
-      ? showServiceHelp(command)
-      : handleServiceCommand(command);
+    if (isHelp(process.argv[3])) {
+      showServiceHelp(command);
+    } else {
+      handleServiceCommand(command).catch((err: Error) => {
+        console.error("❌ 服务命令失败:", err.message);
+        process.exit(1);
+      });
+    }
     break;
   case "install-plugin":
     isHelp(process.argv[3]) ? showInstallPluginHelp() : installStudioPlugin();

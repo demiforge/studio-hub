@@ -32,7 +32,10 @@ import {
   buildHubMethodMap,
   type HubMethodInfo,
 } from "../hub/hubMethods.js";
-import { mountPluginWebRoutes } from "./pluginWebServer.js";
+import {
+  mountPluginWebRoutes,
+  registerDevServerCleanup,
+} from "./pluginWebServer.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -95,8 +98,6 @@ interface CallResult {
   success: boolean;
   result?: unknown;
   logs?: unknown;
-  runtimeLogs?: unknown;
-  errors?: unknown;
   error?: string;
 }
 
@@ -449,7 +450,7 @@ function createRouteContext(
           resolve({
             success: false,
             error: "Execution timeout",
-            runtimeLogs: pending.runtimeLogs,
+            logs: pending.runtimeLogs,
           });
           pendingResults.delete(id);
         }
@@ -616,6 +617,9 @@ export function createHttpServer(port: number = 8080) {
     subscriptionManager: state.subscriptionManager,
     onUIEvent: state.addUIEvent,
   });
+
+  // 注册 dev server 子进程清理信号
+  registerDevServerCleanup();
 
   server.listen(port, "127.0.0.1", () => {
     console.log(`🐉 Studio Hub running at http://localhost:${port}`);

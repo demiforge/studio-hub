@@ -104,10 +104,12 @@ export class StudioManager {
   heartbeat(studioId: string, info?: StudioInfo): boolean {
     const studio = this.studios.get(studioId);
     if (!studio) return false;
-    studio.lastHeartbeat = Date.now();
-    if (info?.methods) {
-      studio.methods = info.methods;
-    }
+    const updated = {
+      ...studio,
+      lastHeartbeat: Date.now(),
+      ...(info?.methods ? { methods: info.methods } : {}),
+    };
+    this.studios.set(studioId, updated);
     return true;
   }
 
@@ -156,10 +158,10 @@ export class StudioManager {
     const studio = this.studios.get(studioId);
     if (!studio) return;
 
-    studio.logs.push(log);
-    if (studio.logs.length > MAX_LOGS) {
-      studio.logs.shift();
-    }
+    const newLogs = [...studio.logs, log];
+    const trimmedLogs =
+      newLogs.length > MAX_LOGS ? newLogs.slice(-MAX_LOGS) : newLogs;
+    this.studios.set(studioId, { ...studio, logs: trimmedLogs });
   }
 
   /**
@@ -177,7 +179,7 @@ export class StudioManager {
   updateGameState(studioId: string, state: GameState): boolean {
     const studio = this.studios.get(studioId);
     if (!studio) return false;
-    studio.gameState = state;
+    this.studios.set(studioId, { ...studio, gameState: state });
     return true;
   }
 

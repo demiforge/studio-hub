@@ -173,7 +173,7 @@ describe("wsServer", () => {
     expect(resolved).toEqual({
       success: true,
       result: 42,
-      runtimeLogs: [],
+      logs: [],
     });
     expect(pendingResults.has("req-1")).toBe(false);
 
