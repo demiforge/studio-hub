@@ -1448,14 +1448,14 @@ studio-hub marketplace remove demiforge/studio-hub
 
 ## WebSocket 协议
 
-Studio Plugin 通过 WebSocket 与 Hub 通信。协议基于 JSON 消息。
+Studio Plugin 通过 WebSocket 与 Hub 通信。所有消息均为 JSON 序列化的文本帧。
 
 ### 上行消息（Studio → Hub）
 
 | 类型 | 用途 | 关键字段 |
 |------|------|---------|
 | `hello` | 初始握手 | `studioInfo`, `methods`, `gameState` |
-| `result` | 方法执行结果 | `id`, `payload` |
+| `result` | 方法执行结果 | `id`, `payload`（含 `success`, `result?`, `error?`, `runtimeLogs?`） |
 | `state` | 游戏状态变化 | `gameState: "edit" \| "play"` |
 | `notify` | 事件通知 | `event`, `data` |
 | `pong` | 心跳响应 | — |
@@ -1465,7 +1465,7 @@ Studio Plugin 通过 WebSocket 与 Hub 通信。协议基于 JSON 消息。
 | 类型 | 用途 | 关键字段 |
 |------|------|---------|
 | `welcome` | 握手确认 | `studioId` |
-| `command` | 方法调用 | `id`, `method`, `params`, `target` |
+| `command` | 方法调用 | `id`, `method`, `params`, `target?`（play 模式必填） |
 | `subscribe` | 订阅事件 | `event` |
 | `unsubscribe` | 取消订阅 | `event` |
 | `ping` | 心跳请求 | — |
