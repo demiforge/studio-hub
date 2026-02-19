@@ -190,17 +190,15 @@ export function registerDevServerCleanup(): void {
 }
 
 /**
- * 扫描 pluginsDir 中有 web 字段的插件，挂载静态服务到 /plugins/<name>/
- * 如果插件 web/ 源目录含 package.json，启动 dev server 并反代
- * 返回挂载信息（用于 Hub Web UI 动态渲染 iframe）
+ * 扫描单个 pluginsDir 中有 web 字段的插件，收集到 results（按 name 去重）
  */
-export function mountPluginWebRoutes(
+function scanPluginsWebDir(
   app: express.Express,
   pluginsDir: string,
-): ReadonlyArray<PluginWebInfo> {
-  if (!fs.existsSync(pluginsDir)) return [];
+  mounted: Map<string, PluginWebInfo>,
+): void {
+  if (!fs.existsSync(pluginsDir)) return;
 
-  const results: PluginWebInfo[] = [];
   const entries = fs.readdirSync(pluginsDir, { withFileTypes: true });
 
   for (const entry of entries) {
@@ -212,6 +210,9 @@ export function mountPluginWebRoutes(
       continue;
     const manifest = readManifest(pluginDir);
     if (!manifest?.web) continue;
+
+    // 后发现的同名插件覆盖先前（与 pluginDiscovery 一致）
+    if (mounted.has(manifest.name)) continue;
 
     const webRoot = path.resolve(pluginDir, manifest.web);
 
@@ -257,7 +258,7 @@ export function mountPluginWebRoutes(
       }
     }
 
-    results.push({
+    mounted.set(manifest.name, {
       name: manifest.name,
       mountPath,
       webRoot,
@@ -265,6 +266,23 @@ export function mountPluginWebRoutes(
       devMode: isDevMode,
     });
   }
+}
 
-  return results;
+/**
+ * 扫描多个 pluginsDirs 中有 web 字段的插件，挂载静态服务到 /plugins/<name>/
+ * 如果插件 web/ 源目录含 package.json，启动 dev server 并反代
+ * 支持多级发现（按名称去重，先挂载的优先）
+ * 返回挂载信息（用于 Hub Web UI 动态渲染 iframe）
+ */
+export function mountPluginWebRoutes(
+  app: express.Express,
+  pluginsDirs: readonly string[],
+): ReadonlyArray<PluginWebInfo> {
+  const mounted = new Map<string, PluginWebInfo>();
+
+  for (const dir of pluginsDirs) {
+    scanPluginsWebDir(app, dir, mounted);
+  }
+
+  return [...mounted.values()];
 }

@@ -136,7 +136,7 @@ export async function pluginInstall(nameOrRepo: string): Promise<void> {
     console.log(`   找到: ${result.plugin.name} (来自 ${result.marketplace})`);
     marketplace = result.marketplace;
     source = result.plugin.source;
-    sourcePath = await resolvePluginSource(source, result.repoDir);
+    sourcePath = await resolvePluginSource(source, result.manifestDir);
     isTemp = !source.startsWith("./") && !source.startsWith("../");
   }
 
@@ -217,6 +217,28 @@ export function pluginUninstall(name: string): void {
 }
 
 /**
+ * 从已安装插件目录读取 description
+ */
+function readPluginDescription(name: string): string {
+  const pluginsDir = getPluginsDir();
+  const manifestPath = path.join(
+    pluginsDir,
+    name,
+    ".studio-hub-plugin",
+    "plugin.json",
+  );
+  if (!fs.existsSync(manifestPath)) return "";
+
+  try {
+    const raw = fs.readFileSync(manifestPath, "utf-8");
+    const manifest = JSON.parse(raw) as { description?: string };
+    return manifest.description ?? "";
+  } catch {
+    return "";
+  }
+}
+
+/**
  * hub plugin list
  */
 export function pluginList(): void {
@@ -229,17 +251,18 @@ export function pluginList(): void {
     return;
   }
 
-  console.log(`\n📦 已安装的 Hub 插件 (${entries.length} 个):\n`);
+  console.log("\n已安装的插件:");
+
+  // 计算 name 列宽度以对齐
+  const maxNameLen = Math.max(...entries.map(([name]) => name.length));
+  const nameWidth = Math.max(maxNameLen + 2, 16);
 
   for (const [name, entry] of entries) {
-    const source = entry.marketplace
-      ? `${entry.marketplace} → ${entry.source}`
-      : entry.source;
-    console.log(`  ${name} v${entry.version}`);
-    console.log(`    来源: ${source}`);
-    console.log(`    安装: ${new Date(entry.installedAt).toLocaleString()}`);
-    console.log("");
+    const description = readPluginDescription(name);
+    const paddedName = name.padEnd(nameWidth);
+    console.log(`  ${paddedName} ${entry.version}  ${description}`);
   }
+  console.log("");
 }
 
 /**
@@ -270,17 +293,30 @@ export async function pluginSearch(query?: string): Promise<void> {
 /**
  * hub plugin update [name]
  */
+/**
+ * 根据 lock 条目确定重新安装时的 source 标识
+ * - marketplace 安装的插件：用插件名（重新从 marketplace 搜索）
+ * - owner/repo 直接安装的插件：用 lock 中记录的 source
+ */
+function getUpdateSource(name: string, entry: PluginLockEntry): string {
+  if (entry.marketplace) {
+    return name;
+  }
+  return entry.source;
+}
+
 export async function pluginUpdate(name?: string): Promise<void> {
   const lock = readLockFile();
 
   if (name) {
     // 更新指定插件
-    if (!lock.plugins[name]) {
+    const entry = lock.plugins[name];
+    if (!entry) {
       console.error(`❌ 插件未安装: ${name}`);
       process.exit(1);
     }
     console.log(`🔄 更新插件: ${name}...`);
-    await pluginInstall(name);
+    await pluginInstall(getUpdateSource(name, entry));
   } else {
     // 更新所有插件
     const entries = Object.entries(lock.plugins);
@@ -290,9 +326,9 @@ export async function pluginUpdate(name?: string): Promise<void> {
     }
 
     console.log(`🔄 更新所有插件 (${entries.length} 个)...\n`);
-    for (const [pluginName] of entries) {
+    for (const [pluginName, entry] of entries) {
       try {
-        await pluginInstall(pluginName);
+        await pluginInstall(getUpdateSource(pluginName, entry));
       } catch (err) {
         console.error(`❌ 更新 ${pluginName} 失败: ${(err as Error).message}`);
       }

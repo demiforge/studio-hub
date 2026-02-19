@@ -16,7 +16,10 @@ import {
   resolveFileParams,
   findToolDescriptor,
 } from "../utils/fileResolver.js";
-import { discoverPluginManifestsMultiLevel } from "../hub/pluginDiscovery.js";
+import {
+  discoverPluginManifestsMultiLevel,
+  findProjectPluginsDir,
+} from "../hub/pluginDiscovery.js";
 import { getPluginsDir } from "../hub/hubPaths.js";
 import type { PluginToolDef } from "../hub/pluginTypes.js";
 import { SubscriptionManager } from "../hub/subscriptionManager.js";
@@ -50,6 +53,7 @@ interface PendingResult {
   resolve: (result: unknown) => void;
   timer: NodeJS.Timeout;
   runtimeLogs: Array<{ timestamp: number; level: string; message: string }>;
+  target: string;
 }
 
 // UI 事件
@@ -64,7 +68,7 @@ export interface AppOptions {
   pluginTools?: ReadonlyArray<PluginToolDef>;
   hubMethodMap?: ReadonlyMap<string, HubMethodInfo>;
   staticDir?: string;
-  pluginsDir?: string;
+  pluginsDirs?: readonly string[];
   subscriptionManager?: SubscriptionManager;
 }
 
@@ -132,6 +136,11 @@ function registerStudioRoutes(ctx: RouteContext): void {
       type: studio.type,
       placeId: studio.placeId || undefined,
       placeName: studio.placeName,
+      gameId: studio.gameId || undefined,
+      userId: studio.userId || undefined,
+      localPath: studio.localPath || undefined,
+      creatorName: studio.creatorName || undefined,
+      creatorType: studio.creatorType || undefined,
       gameState: studio.gameState,
       connectedAt: studio.connectedAt.toISOString(),
       clientCount: studioManager.getWs(studio.id)?.readyState === 1 ? 1 : 0,
@@ -171,12 +180,18 @@ function registerCallRoute(ctx: RouteContext): void {
   const { app, studioManager, pluginTools } = ctx;
 
   app.post("/api/studios/:id/call", async (req: Request, res: Response) => {
+    const body = req.body as Record<string, unknown> | undefined;
+    if (!body || typeof body !== "object") {
+      res.status(400).json({ error: "Request body is required" });
+      return;
+    }
+
     const {
       method,
       params,
       target,
       timeout = 30,
-    } = req.body as {
+    } = body as {
       method: string;
       params: unknown;
       target?: string;
@@ -270,7 +285,8 @@ async function handleHubMethod(
       studio,
     );
 
-    if (result.success) {
+    // 只有 startGame/stopGame 会改变 gameState
+    if (result.success && (method === "startGame" || method === "stopGame")) {
       const newState = method === "startGame" ? "play" : "edit";
       ctx.studioManager.updateGameState(studio.id, newState);
       ctx.addUIEvent("studio_state_changed", {
@@ -450,7 +466,7 @@ function createRouteContext(
           resolve({
             success: false,
             error: "Execution timeout",
-            logs: pending.runtimeLogs,
+            logs: { [pending.target]: pending.runtimeLogs },
           });
           pendingResults.delete(id);
         }
@@ -463,6 +479,7 @@ function createRouteContext(
           ),
         timer,
         runtimeLogs: [],
+        target: target ?? "server",
       });
 
       const ws = studioManager.getWs(studioId);
@@ -512,7 +529,7 @@ export function createApp(options: AppOptions): {
   app: express.Express;
   state: AppState;
 } {
-  const { studioManager, staticDir, pluginsDir } = options;
+  const { studioManager, staticDir, pluginsDirs } = options;
 
   const app = express();
   app.use(express.json());
@@ -523,8 +540,8 @@ export function createApp(options: AppOptions): {
 
   // Plugin Web UI 静态服务
   let toolWebPaths: Readonly<Record<string, string>> = {};
-  if (pluginsDir) {
-    const pluginWebInfos = mountPluginWebRoutes(app, pluginsDir);
+  if (pluginsDirs && pluginsDirs.length > 0) {
+    const pluginWebInfos = mountPluginWebRoutes(app, pluginsDirs);
     const merged: Record<string, string> = {};
     for (const info of pluginWebInfos) {
       console.log(`[HTTP] Plugin Web UI mounted: ${info.mountPath}`);
@@ -599,12 +616,19 @@ export function createHttpServer(port: number = 8080) {
   const manifests = discoverPluginManifestsMultiLevel({ cwd: process.cwd() });
   const pluginTools = manifests.flatMap((m) => m.tools ?? []);
 
+  // 收集多级插件目录用于 Web UI 挂载
+  const pluginsDirs: string[] = [getPluginsDir()];
+  const projectPluginsDir = findProjectPluginsDir(process.cwd());
+  if (projectPluginsDir) {
+    pluginsDirs.push(projectPluginsDir);
+  }
+
   const { app, state } = createApp({
     studioManager: defaultStudioManager,
     pluginTools,
     hubMethodMap: buildHubMethodMap(manifests),
     staticDir: path.join(__dirname, "../../public"),
-    pluginsDir: getPluginsDir(),
+    pluginsDirs,
   });
 
   const server = createServer(app);

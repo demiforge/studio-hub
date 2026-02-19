@@ -20,6 +20,7 @@ export interface WsServerDeps {
       resolve: (result: unknown) => void;
       timer: ReturnType<typeof setTimeout>;
       runtimeLogs: unknown[];
+      target: string;
     }
   >;
   subscriptionManager?: SubscriptionManager;
@@ -138,14 +139,18 @@ function handleHello(
   ws: WebSocket,
   msg: HelloMessage,
   studioManager: StudioManager,
-): string {
+): string | null {
   const info = {
     ...msg.studioInfo,
     methods: msg.methods,
   };
 
   const instance = studioManager.register(info);
-  const studioId = instance!.id;
+  if (!instance) {
+    console.warn("[WS] Failed to register studio from hello message");
+    return null;
+  }
+  const studioId = instance.id;
 
   studioManager.updateGameState(studioId, msg.gameState);
   studioManager.setWs(studioId, ws);
@@ -168,6 +173,7 @@ function handleResult(
       resolve: (result: unknown) => void;
       timer: ReturnType<typeof setTimeout>;
       runtimeLogs: unknown[];
+      target: string;
     }
   >,
 ): void {
@@ -182,7 +188,7 @@ function handleResult(
   const { runtimeLogs: _stripped, ...rest } = msg.payload;
   pending.resolve({
     ...rest,
-    logs: [...hubLogs, ...studioLogs],
+    logs: { [pending.target]: [...hubLogs, ...studioLogs] },
   });
   pendingResults.delete(msg.id);
 }

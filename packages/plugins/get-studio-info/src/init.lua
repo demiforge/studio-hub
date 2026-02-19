@@ -22,8 +22,8 @@ return function(runtime)
 		end)
 
 		local placeName = game.Name
-		local creatorName = nil
-		local creatorType = nil
+		local creatorName = ""
+		local creatorType = ""
 		local localPath = nil
 
 		if game.PlaceId > 0 then
@@ -35,8 +35,8 @@ return function(runtime)
 						placeName = info.Name
 					end
 					if info.Creator then
-						creatorName = info.Creator.Name
-						creatorType = info.Creator.CreatorType
+						creatorName = info.Creator.Name or ""
+						creatorType = tostring(info.Creator.CreatorType) or ""
 					end
 				end
 			end)

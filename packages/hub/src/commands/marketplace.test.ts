@@ -450,7 +450,7 @@ describe("marketplace CLI commands", () => {
       expect(result).not.toBeNull();
       expect(result?.plugin.name).toBe("target-plugin");
       expect(result?.marketplace).toBe("marketplace1/repo");
-      expect(result?.repoDir).toContain("marketplace1--repo");
+      expect(result?.manifestDir).toContain("marketplace1--repo");
     });
 
     it("应当在第二个 marketplace 中找到插件（第一个没有）", async () => {
@@ -510,7 +510,7 @@ describe("marketplace CLI commands", () => {
       expect(result).not.toBeNull();
       expect(result?.plugin.name).toBe("target-plugin");
       expect(result?.marketplace).toBe("marketplace2/repo");
-      expect(result?.repoDir).toContain("marketplace2--repo");
+      expect(result?.manifestDir).toContain("marketplace2--repo");
     });
 
     it("应当在所有 marketplace 中都找不到时返回 null", async () => {
@@ -1113,7 +1113,7 @@ describe("marketplace CLI commands", () => {
       expect(result?.plugin.name).toBe("legacy-plugin");
     });
 
-    it("searchInMarketplaces 返回的 repoDir 应为 manifest 所在目录", async () => {
+    it("searchInMarketplaces 返回的 manifestDir 应为 manifest 所在目录", async () => {
       const cacheDir1 = path.join(
         tmpDir,
         ".local-hub",
@@ -1150,8 +1150,8 @@ describe("marketplace CLI commands", () => {
 
       const result = await searchInMarketplaces("test-plugin");
       expect(result).not.toBeNull();
-      // repoDir 应指向 .studio-hub-plugin/ 目录
-      expect(result?.repoDir).toContain(".studio-hub-plugin");
+      // manifestDir 应指向 .studio-hub-plugin/ 目录
+      expect(result?.manifestDir).toContain(".studio-hub-plugin");
     });
   });
 });

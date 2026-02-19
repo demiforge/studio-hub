@@ -100,6 +100,19 @@ export function parseUpstreamMessage(raw: string): UpstreamMessage {
     throw new Error(`unknown type: ${parsed.type}`);
   }
 
+  // hello 消息必须包含关键字段
+  if (parsed.type === "hello") {
+    if (!parsed.studioInfo || typeof parsed.studioInfo !== "object") {
+      throw new Error("hello: missing or invalid studioInfo");
+    }
+    if (!Array.isArray(parsed.methods)) {
+      throw new Error("hello: missing or invalid methods");
+    }
+    if (parsed.gameState !== "edit" && parsed.gameState !== "play") {
+      throw new Error("hello: missing or invalid gameState");
+    }
+  }
+
   return parsed as UpstreamMessage;
 }
 

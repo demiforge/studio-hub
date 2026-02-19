@@ -58,6 +58,7 @@ describe("wsServer", () => {
       resolve: (v: unknown) => void;
       timer: ReturnType<typeof setTimeout>;
       runtimeLogs: unknown[];
+      target: string;
     }
   >;
 
@@ -159,6 +160,7 @@ describe("wsServer", () => {
       },
       timer,
       runtimeLogs: [],
+      target: "server",
     });
 
     ws.send(
@@ -173,7 +175,7 @@ describe("wsServer", () => {
     expect(resolved).toEqual({
       success: true,
       result: 42,
-      logs: [],
+      logs: { server: [] },
     });
     expect(pendingResults.has("req-1")).toBe(false);
 

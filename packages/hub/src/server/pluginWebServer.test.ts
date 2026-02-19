@@ -55,7 +55,7 @@ describe("pluginWebServer", () => {
   describe("mountPluginWebRoutes", () => {
     it("无插件时返回空列表", () => {
       const app = express();
-      const result = mountPluginWebRoutes(app, tmpDir);
+      const result = mountPluginWebRoutes(app, [tmpDir]);
       expect(result).toEqual([]);
     });
 
@@ -73,7 +73,7 @@ describe("pluginWebServer", () => {
       );
 
       const app = express();
-      const result = mountPluginWebRoutes(app, tmpDir);
+      const result = mountPluginWebRoutes(app, [tmpDir]);
       expect(result).toEqual([]);
     });
 
@@ -83,7 +83,7 @@ describe("pluginWebServer", () => {
       });
 
       const app = express();
-      const result = mountPluginWebRoutes(app, tmpDir);
+      const result = mountPluginWebRoutes(app, [tmpDir]);
 
       expect(result).toHaveLength(1);
       expect(result[0].name).toBe("test-plugin");
@@ -104,7 +104,7 @@ describe("pluginWebServer", () => {
       });
 
       const app = express();
-      const result = mountPluginWebRoutes(app, tmpDir);
+      const result = mountPluginWebRoutes(app, [tmpDir]);
 
       expect(result).toHaveLength(2);
 
@@ -132,16 +132,15 @@ describe("pluginWebServer", () => {
       );
 
       const app = express();
-      const result = mountPluginWebRoutes(app, tmpDir);
+      const result = mountPluginWebRoutes(app, [tmpDir]);
       expect(result).toEqual([]);
     });
 
     it("pluginsDir 不存在应返回空列表", () => {
       const app = express();
-      const result = mountPluginWebRoutes(
-        app,
+      const result = mountPluginWebRoutes(app, [
         path.join(tmpDir, "nonexistent"),
-      );
+      ]);
       expect(result).toEqual([]);
     });
 
@@ -175,7 +174,7 @@ describe("pluginWebServer", () => {
       );
 
       const app = express();
-      const result = mountPluginWebRoutes(app, tmpDir);
+      const result = mountPluginWebRoutes(app, [tmpDir]);
 
       expect(result).toHaveLength(1);
       expect(result[0].toolWebPaths).toEqual({
@@ -207,7 +206,7 @@ describe("pluginWebServer", () => {
       );
 
       const app = express();
-      const result = mountPluginWebRoutes(app, tmpDir);
+      const result = mountPluginWebRoutes(app, [tmpDir]);
 
       expect(result).toHaveLength(1);
       expect(result[0].devMode).toBe(true);
@@ -219,7 +218,7 @@ describe("pluginWebServer", () => {
       });
 
       const app = express();
-      const result = mountPluginWebRoutes(app, tmpDir);
+      const result = mountPluginWebRoutes(app, [tmpDir]);
 
       expect(result).toHaveLength(1);
       expect(result[0].devMode).toBe(false);

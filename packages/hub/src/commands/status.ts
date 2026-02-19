@@ -300,7 +300,7 @@ Studio Hub - info 命令
 Studio ID 格式:
   place:<placeId>    云场景（例: place:123456789）
   local:<placeName>  本地文件（例: local:MyGame）
-  path:<localPath>   自定义路径（例: path:D:/Projects/MyGame）
+  path:<absolutePath> 本地文件（绝对路径，例: path:/Users/me/MyGame.rbxl）
 
 示例:
   studio-hub info place:123456789

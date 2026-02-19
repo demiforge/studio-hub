@@ -34,13 +34,13 @@ interface IntegrationServer {
 
 async function createIntegrationServer(opts?: {
   pluginTools?: ReadonlyArray<PluginToolDef>;
-  pluginsDir?: string;
+  pluginsDirs?: readonly string[];
 }): Promise<IntegrationServer> {
   const studioManager = new StudioManager();
   const { app, state } = createApp({
     studioManager,
     pluginTools: opts?.pluginTools ?? [],
-    pluginsDir: opts?.pluginsDir,
+    pluginsDirs: opts?.pluginsDirs,
   });
   const httpServer = http.createServer(app);
   createWsServer({
@@ -437,7 +437,7 @@ describe("Integration Tests", () => {
         }),
       );
       fs.writeFileSync(path.join(webDir, "index.html"), "<h1>Plugin UI</h1>");
-      server = await createIntegrationServer({ pluginsDir: tmpDir });
+      server = await createIntegrationServer({ pluginsDirs: [tmpDir] });
     });
 
     afterEach(async () => {

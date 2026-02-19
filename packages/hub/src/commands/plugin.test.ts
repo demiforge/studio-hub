@@ -179,7 +179,7 @@ describe("plugin commands", () => {
           source: "demiforge/hub-plugin-execute",
         },
         marketplace: "demiforge/hub-plugins",
-        repoDir: "/cache/marketplaces/demiforge--hub-plugins",
+        manifestDir: "/cache/marketplaces/demiforge--hub-plugins",
       };
 
       mockMarketplace.searchInMarketplaces.mockResolvedValue(mockSearchResult);
@@ -329,7 +329,7 @@ describe("plugin commands", () => {
           source: "./plugins/local-plugin",
         },
         marketplace: "test/marketplace",
-        repoDir: marketplaceRepoDir,
+        manifestDir: marketplaceRepoDir,
       };
 
       mockMarketplace.searchInMarketplaces.mockResolvedValue(mockSearchResult);
@@ -501,7 +501,7 @@ describe("plugin commands", () => {
   });
 
   describe("pluginList", () => {
-    it("应该列出已安装的插件", () => {
+    it("应该以表格格式列出已安装的插件（含 description）", () => {
       const mockLock: PluginsLock = {
         plugins: {
           execute: {
@@ -521,29 +521,47 @@ describe("plugin commands", () => {
 
       mockLockFile.readLockFile.mockReturnValue(mockLock);
 
+      // Mock reading plugin.json for description
+      mockFs.existsSync = vi.fn().mockImplementation((p: string) => {
+        if (typeof p === "string" && p.endsWith("plugin.json")) return true;
+        return false;
+      });
+      mockFs.readFileSync = vi.fn().mockImplementation((p: string) => {
+        if (typeof p === "string" && p.includes("execute")) {
+          return JSON.stringify({ description: "Execute Lua code" });
+        }
+        if (typeof p === "string" && p.includes("custom-plugin")) {
+          return JSON.stringify({ description: "Custom plugin" });
+        }
+        return "{}";
+      });
+
       pluginList();
 
       // Verify header
       expect(consoleLogSpy).toHaveBeenCalledWith(
-        expect.stringContaining("已安装的 Hub 插件"),
-      );
-      expect(consoleLogSpy).toHaveBeenCalledWith(
-        expect.stringContaining("2 个"),
+        expect.stringContaining("已安装的插件"),
       );
 
-      // Verify plugin details
+      // Verify tabular format: name  version  description
       expect(consoleLogSpy).toHaveBeenCalledWith(
-        expect.stringContaining("execute v1.0.0"),
+        expect.stringContaining("execute"),
       );
       expect(consoleLogSpy).toHaveBeenCalledWith(
-        expect.stringContaining("demiforge/hub-plugins"),
+        expect.stringContaining("1.0.0"),
+      );
+      expect(consoleLogSpy).toHaveBeenCalledWith(
+        expect.stringContaining("Execute Lua code"),
       );
 
       expect(consoleLogSpy).toHaveBeenCalledWith(
-        expect.stringContaining("custom-plugin v2.5.3"),
+        expect.stringContaining("custom-plugin"),
       );
       expect(consoleLogSpy).toHaveBeenCalledWith(
-        expect.stringContaining("custom/plugin"),
+        expect.stringContaining("2.5.3"),
+      );
+      expect(consoleLogSpy).toHaveBeenCalledWith(
+        expect.stringContaining("Custom plugin"),
       );
     });
 
@@ -560,10 +578,10 @@ describe("plugin commands", () => {
       );
     });
 
-    it("应该正确显示没有 marketplace 的插件", () => {
+    it("应该在 plugin.json 不存在时显示空 description", () => {
       const mockLock: PluginsLock = {
         plugins: {
-          "direct-install": {
+          "no-manifest": {
             version: "1.0.0",
             source: "owner/repo",
             marketplace: null,
@@ -573,15 +591,16 @@ describe("plugin commands", () => {
       };
 
       mockLockFile.readLockFile.mockReturnValue(mockLock);
+      mockFs.existsSync = vi.fn().mockReturnValue(false);
 
       pluginList();
 
-      // Should show source directly (not marketplace → source)
+      // Should still list the plugin (without description)
       expect(consoleLogSpy).toHaveBeenCalledWith(
-        expect.stringContaining("来源: owner/repo"),
+        expect.stringContaining("no-manifest"),
       );
-      expect(consoleLogSpy).not.toHaveBeenCalledWith(
-        expect.stringContaining("→"),
+      expect(consoleLogSpy).toHaveBeenCalledWith(
+        expect.stringContaining("1.0.0"),
       );
     });
   });
@@ -698,7 +717,7 @@ describe("plugin commands", () => {
           source: "demiforge/hub-plugin-execute",
         },
         marketplace: "demiforge/hub-plugins",
-        repoDir: "/cache/marketplace",
+        manifestDir: "/cache/marketplace",
       };
 
       mockMarketplace.searchInMarketplaces.mockResolvedValue(mockSearchResult);
@@ -953,7 +972,7 @@ describe("plugin commands", () => {
           source: invalidSource,
         },
         marketplace: "test/marketplace",
-        repoDir: "/cache/test",
+        manifestDir: "/cache/test",
       });
 
       await expect(pluginInstall("test-plugin")).rejects.toThrow(

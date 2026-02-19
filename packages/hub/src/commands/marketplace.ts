@@ -207,7 +207,7 @@ export function marketplaceList(): void {
 export async function searchInMarketplaces(pluginName: string): Promise<{
   plugin: MarketplacePlugin;
   marketplace: string;
-  repoDir: string;
+  manifestDir: string;
 } | null> {
   const config = readMarketplacesConfig();
 
@@ -223,7 +223,7 @@ export async function searchInMarketplaces(pluginName: string): Promise<{
         return {
           plugin: found,
           marketplace: ownerRepo,
-          repoDir: result.manifestDir,
+          manifestDir: result.manifestDir,
         };
       }
     } catch {

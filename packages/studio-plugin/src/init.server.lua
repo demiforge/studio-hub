@@ -240,10 +240,19 @@ local function sendHello()
 	local ok, info = pcall(function()
 		return Runtime:call("getStudioInfo", {})
 	end)
-	if ok then
+	if ok and type(info) == "table" then
 		studioInfo = info
 	else
 		warn("[StudioHub] Failed to get studio info:", info)
+		-- 提供最小 fallback studioInfo 以满足协议要求
+		studioInfo = {
+			placeId = game.PlaceId,
+			placeName = game.Name,
+			creatorName = "",
+			creatorType = "",
+			gameId = game.GameId,
+			userId = 0,
+		}
 	end
 
 	sendMessage({
@@ -302,7 +311,11 @@ local function monitorGameState()
 	end)
 end
 
+local lastMessageReceived = 0
+
 local function handleWsMessage(raw: string)
+	lastMessageReceived = os.clock()
+
 	local ok, msg = pcall(function()
 		return HttpService:JSONDecode(raw)
 	end)
@@ -462,19 +475,20 @@ plugin.Unloading:Connect(function()
 end)
 
 -- Connection watchdog using Heartbeat (survives Play→Stop transitions)
+-- Hub sends ping every 30s; if no message received for 90s, connection is dead
+local WATCHDOG_INTERVAL = 5
+local WATCHDOG_TIMEOUT = 90
 local lastWatchdogCheck = 0
 RunService.Heartbeat:Connect(function()
 	local now = os.clock()
-	if now - lastWatchdogCheck < 5 then return end
+	if now - lastWatchdogCheck < WATCHDOG_INTERVAL then return end
 	lastWatchdogCheck = now
 
 	if wsEnabled then
-		if ws then
-			-- Try to send a keepalive; if it fails, connection is dead
-			local ok = pcall(function()
-				ws:Send(HttpService:JSONEncode({ type = "pong" }))
-			end)
-			if not ok then
+		if ws and isConnected then
+			-- Check if connection is silent (no messages from Hub for too long)
+			if lastMessageReceived > 0 and (now - lastMessageReceived) > WATCHDOG_TIMEOUT then
+				warn("[StudioHub] Connection timeout (no message for " .. WATCHDOG_TIMEOUT .. "s), reconnecting")
 				ws = nil
 				isConnected = false
 				updateStatus("Reconnecting...", Color3.fromRGB(255, 200, 0))

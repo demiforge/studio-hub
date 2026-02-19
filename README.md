@@ -377,8 +377,8 @@ studio-hub exec <method> [paramsJSON] [options]
 
 | 选项 | 说明 |
 |------|------|
-| `--target <env>` | 执行环境：`server` / `client`（play 模式必填，edit 模式忽略） |
-| `--studio <id>` | 目标 Studio ID（多个 Studio 连接时指定） |
+| `--target, -t <env>` | 执行环境：`server` / `client`（play 模式必填，edit 模式忽略） |
+| `--studio, -s <id>` | 目标 Studio ID（多个 Studio 连接时指定） |
 
 **Studio ID 格式：**
 
@@ -441,7 +441,7 @@ studio-hub info local:MyGame
 # 查看 Studio 日志（默认 100 条）
 studio-hub logs local:MyGame
 
-# 查看最近 50 条日志
+# 查看最近 50 条日志（-n 或 --limit）
 studio-hub logs local:MyGame -n 50
 ```
 

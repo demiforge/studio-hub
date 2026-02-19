@@ -154,7 +154,7 @@ Studio Hub v${VERSION}
   list                         列出所有连接的 Studio
   info <studioId>              查看 Studio 详情
   logs <studioId> [-n limit]   查看 Studio 日志
-  exec <studioId> ...          执行 Lua 代码
+  exec <method> [paramsJSON]   调用已连接 Studio 的插件方法
   mcp                          启动 MCP Server（stdio 模式，供 Claude Code 使用）
   plugin <subcmd>              管理 Hub 插件（install/uninstall/list/search/update）
   marketplace <subcmd>         管理插件市场（add/remove/list）
