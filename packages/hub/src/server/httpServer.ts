@@ -211,7 +211,9 @@ function registerCallRoute(ctx: RouteContext): void {
 
     const methodDescriptor = studio.methods.find((m) => m.name === method);
     if (!methodDescriptor) {
-      res.status(400).json({ error: `Method not available: ${method}` });
+      res
+        .status(400)
+        .json({ success: false, error: `Method not available: ${method}` });
       return;
     }
 
@@ -236,6 +238,7 @@ function registerCallRoute(ctx: RouteContext): void {
           );
         } catch (e) {
           res.status(400).json({
+            success: false,
             error: `File parameter resolution failed: ${(e as Error).message}`,
           });
           return;
@@ -253,7 +256,7 @@ function registerCallRoute(ctx: RouteContext): void {
       );
       res.json(result);
     } catch (e) {
-      res.status(500).json({ error: (e as Error).message });
+      res.status(500).json({ success: false, error: (e as Error).message });
     }
   });
 }
@@ -268,6 +271,7 @@ async function handleHubMethod(
   const requiredContext = getHubMethodContext(method, ctx.hubMethodMap);
   if (requiredContext !== "both" && studio.gameState !== requiredContext) {
     res.status(400).json({
+      success: false,
       error: `Method "${method}" requires context "${requiredContext}", but studio is in "${studio.gameState}" state`,
     });
     return;
@@ -292,7 +296,7 @@ async function handleHubMethod(
 
     res.json(result);
   } catch (e) {
-    res.status(500).json({ error: (e as Error).message });
+    res.status(500).json({ success: false, error: (e as Error).message });
   }
 }
 

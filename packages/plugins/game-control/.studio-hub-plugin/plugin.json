@@ -16,7 +16,7 @@
             "type": "string",
             "enum": ["play", "run"],
             "default": "play",
-            "description": "play (client+server, default) or run (server only, like F8)"
+            "description": "play (client+server, default) or run (server only, like F8 — not yet supported)"
           }
         }
       }

@@ -693,6 +693,7 @@ curl -X POST http://localhost:35888/api/studios/local:MyGame.rbxl/call \
 
 ```json
 {
+  "success": false,
   "error": "Method \"startGame\" requires context \"edit\", but studio is in \"play\" state"
 }
 ```
@@ -867,13 +868,15 @@ studio-hub exec execute '{"code":"return game.Players.LocalPlayer.Name"}' --targ
 
 | 参数 | 类型 | 必填 | 说明 |
 |------|------|------|------|
-| `mode` | string | 否 | `play`（客户端+服务端，默认）/ `run`（仅服务端） |
+| `mode` | string | 否 | `play`（客户端+服务端，默认）/ `run`（仅服务端，尚未支持） |
 
 context: `edit` — 从编辑模式启动游戏。
 
+> **注意：** `mode: "run"`（F8，仅服务端）尚未支持，当前仅支持 `mode: "play"`（F5）。
+
 ```bash
 studio-hub exec startGame
-studio-hub exec startGame '{"mode":"run"}'
+studio-hub exec startGame '{"mode":"play"}'
 ```
 
 #### stopGame
@@ -956,7 +959,7 @@ startGame 的启动模式决定可用的 target：
 | startGame mode | 可用 target | 等同于 |
 |----------------|------------|--------|
 | `play`（默认） | server, client | F5 |
-| `run` | server | F8（无客户端） |
+| `run`（尚未支持） | server | F8（无客户端） |
 
 如果在错误的状态或 target 下调用工具，Hub 返回明确的错误提示。
 
@@ -1482,9 +1485,9 @@ Studio Plugin 启动
   │
   ├─ 就绪，等待 command
   │
-  │  ┌── Hub 发 command ──────────────────────┐
-  │  │ { type: "command", id, method, params } │
-  │  └────────────────────────────────────────┘
+  │  ┌── Hub 发 command ──────────────────────────────┐
+  │  │ { type: "command", id, method, params, target? } │
+  │  └──────────────────────────────────────────────┘
   │          │
   │          ▼
   │  Runtime:executeHandler(method, params)
