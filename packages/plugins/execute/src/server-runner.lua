@@ -1,3 +1,4 @@
+--!strict
 --[[
 	Server Runner Template
 	用于 play 模式服务端脚本注入，执行用户代码并通过 EndTest 返回结果

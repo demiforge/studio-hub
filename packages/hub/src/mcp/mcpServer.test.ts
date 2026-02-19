@@ -155,6 +155,10 @@ describe("mcpServer", () => {
                     description:
                       "目标 Studio ID（多个 Studio 连接时需要指定，单个 Studio 时可省略）",
                   },
+                  _target: {
+                    type: "string",
+                    description: "执行环境：server / client（play 模式必填）",
+                  },
                 },
                 required: undefined,
               },
@@ -229,6 +233,10 @@ describe("mcpServer", () => {
                     description:
                       "目标 Studio ID（多个 Studio 连接时需要指定，单个 Studio 时可省略）",
                   },
+                  _target: {
+                    type: "string",
+                    description: "执行环境：server / client（play 模式必填）",
+                  },
                 },
                 required: ["a"],
               },
@@ -244,6 +252,10 @@ describe("mcpServer", () => {
                     type: "string",
                     description:
                       "目标 Studio ID（多个 Studio 连接时需要指定，单个 Studio 时可省略）",
+                  },
+                  _target: {
+                    type: "string",
+                    description: "执行环境：server / client（play 模式必填）",
                   },
                 },
                 required: undefined,
@@ -286,13 +298,12 @@ describe("mcpServer", () => {
         expect(tools[0].inputSchema.properties._target).toEqual({
           type: "string",
           enum: ["server", "client"],
-          description:
-            "执行目标（server 或 client），play 模式下用于指定脚本注入位置",
+          description: "执行环境：server / client（play 模式必填）",
         });
       }
     });
 
-    it("无 target 字段的工具不应有 _target 参数", async () => {
+    it("无 target 字段的工具也应有 _target 参数（但无 enum 约束）", async () => {
       vi.resetModules();
       const { startMcpServer } = await import("./mcpServer.js");
       const mockTools: PluginToolDef[] = [
@@ -319,7 +330,10 @@ describe("mcpServer", () => {
             }>;
           }
         ).tools;
-        expect(tools[0].inputSchema.properties._target).toBeUndefined();
+        expect(tools[0].inputSchema.properties._target).toEqual({
+          type: "string",
+          description: "执行环境：server / client（play 模式必填）",
+        });
       }
     });
 

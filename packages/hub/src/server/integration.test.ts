@@ -852,7 +852,7 @@ describe("Integration Tests", () => {
         });
 
       expect(res.status).toBe(400);
-      expect(res.body.error).toContain("文件参数解析失败");
+      expect(res.body.error).toContain("File parameter resolution failed");
       studio.ws.close();
     });
   });

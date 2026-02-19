@@ -191,21 +191,16 @@ describe("hubMethods", () => {
       expect(result.error).toContain("rspo crash");
     });
 
-    it("应当在 startGame mode=run 时调用 start-run", async () => {
-      mockRspoSuccess({ success: true, message: "Game started in run mode" });
-
+    it("应当在 startGame mode=run 时返回不支持错误", async () => {
       const result = await executeHubMethod(
         "startGame",
         { mode: "run" },
         makeStudio(),
       );
 
-      expect(result.success).toBe(true);
-      expect(mockExecFileAsync).toHaveBeenCalledWith(
-        "npx",
-        ["rspo", "game", "start-run", "/test/game.rbxl"],
-        { timeout: 90_000 },
-      );
+      expect(result.success).toBe(false);
+      expect(result.error).toContain("not yet supported");
+      expect(mockExecFileAsync).not.toHaveBeenCalled();
     });
 
     it("应当在 startGame mode=play 时正常执行", async () => {

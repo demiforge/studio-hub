@@ -96,7 +96,11 @@ return function(runtime)
 			local serverTemplate = script:FindFirstChild("server-runner")
 			local clientTemplate = script:FindFirstChild("client-runner")
 
-			local effectiveTarget = target or "server"
+			if not target then
+			result.error = "play mode requires target (server or client)"
+			return result
+		end
+		local effectiveTarget = target
 
 			if effectiveTarget == "client" then
 				-- Client-side injection

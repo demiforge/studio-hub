@@ -134,13 +134,7 @@ function registerStudioRoutes(ctx: RouteContext): void {
     res.json({
       id: studio.id,
       type: studio.type,
-      placeId: studio.placeId || undefined,
       placeName: studio.placeName,
-      gameId: studio.gameId || undefined,
-      userId: studio.userId || undefined,
-      localPath: studio.localPath || undefined,
-      creatorName: studio.creatorName || undefined,
-      creatorType: studio.creatorType || undefined,
       gameState: studio.gameState,
       connectedAt: studio.connectedAt.toISOString(),
       clientCount: studioManager.getWs(studio.id)?.readyState === 1 ? 1 : 0,
@@ -224,6 +218,7 @@ function registerCallRoute(ctx: RouteContext): void {
     // context 校验：method.context 必须匹配 studio.gameState
     if (!isMethodAllowedForState(methodDescriptor, studio.gameState)) {
       res.status(400).json({
+        success: false,
         error: `Method "${method}" requires context "${methodDescriptor.context}", but studio is in "${studio.gameState}" state`,
       });
       return;
@@ -240,9 +235,9 @@ function registerCallRoute(ctx: RouteContext): void {
             tool,
           );
         } catch (e) {
-          res
-            .status(400)
-            .json({ error: `文件参数解析失败: ${(e as Error).message}` });
+          res.status(400).json({
+            error: `File parameter resolution failed: ${(e as Error).message}`,
+          });
           return;
         }
       }
@@ -325,7 +320,7 @@ function registerNotificationRoutes(ctx: RouteContext): void {
       /* HTTP subscribers poll for notifications */
     });
 
-    res.json({ success: true, studioId: studio.id, event });
+    res.json({ event, subscriberId });
   });
 
   app.post("/api/studios/:id/unsubscribe", (req: Request, res: Response) => {
@@ -346,7 +341,7 @@ function registerNotificationRoutes(ctx: RouteContext): void {
     }
 
     subscriptionManager.unsubscribe(studio.id, event, subscriberId);
-    res.json({ success: true, studioId: studio.id, event });
+    res.json({ event, subscriberId });
   });
 }
 
@@ -617,11 +612,13 @@ export function createHttpServer(port: number = 8080) {
   const pluginTools = manifests.flatMap((m) => m.tools ?? []);
 
   // 收集多级插件目录用于 Web UI 挂载
-  const pluginsDirs: string[] = [getPluginsDir()];
+  // 高优先级在前：项目级 > 全局（scanPluginsWebDir 中先挂载的优先）
+  const pluginsDirs: string[] = [];
   const projectPluginsDir = findProjectPluginsDir(process.cwd());
   if (projectPluginsDir) {
     pluginsDirs.push(projectPluginsDir);
   }
+  pluginsDirs.push(getPluginsDir());
 
   const { app, state } = createApp({
     studioManager: defaultStudioManager,

@@ -1,6 +1,6 @@
 {
   "name": "studio-hub",
-  "version": "0.2.0",
+  "version": "0.4.1",
   "description": "Manage multiple Roblox Studio instances, execute Lua code remotely, and develop Hub plugins — all from Claude Code",
   "author": {
     "name": "Demiforge"

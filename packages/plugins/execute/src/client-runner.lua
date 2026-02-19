@@ -1,3 +1,4 @@
+--!strict
 --[[
 	Client Runner Template
 	用于 play 模式的客户端脚本模板

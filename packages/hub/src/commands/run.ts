@@ -162,6 +162,15 @@ export async function runCommand(options: RunOptions): Promise<void> {
     console.error("❌ 执行失败:", (err as Error).message);
     process.exitCode = 1;
   } finally {
+    // 关闭 Studio（通过 rspo CLI）
+    try {
+      const { execFileSync } = await import("child_process");
+      console.error("🔌 关闭 Studio...");
+      execFileSync("npx", ["rspo", "close", placePath], { stdio: "pipe" });
+    } catch {
+      // Studio 可能已关闭，忽略错误
+    }
+
     if (server) {
       server.close();
     }

@@ -211,7 +211,8 @@ function scanPluginsWebDir(
     const manifest = readManifest(pluginDir);
     if (!manifest?.web) continue;
 
-    // 后发现的同名插件覆盖先前（与 pluginDiscovery 一致）
+    // 同名插件：先挂载的优先（express 路由不可覆盖）
+    // 调用方按优先级排列 pluginsDirs（项目级在前，全局在后）
     if (mounted.has(manifest.name)) continue;
 
     const webRoot = path.resolve(pluginDir, manifest.web);

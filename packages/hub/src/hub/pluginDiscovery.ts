@@ -54,7 +54,8 @@ function scanPluginsDirToManifestMap(
 
 /**
  * 从 startDir 向上查找 .studio-hub/ 目录（类似 .git 的查找机制）
- * 找到 .studio-hub/ 即停止，返回其中的 plugins/ 子目录路径（不存在则返回 null）
+ * 找到 .studio-hub/ 即停止（即使其中没有 plugins/ 子目录），不再继续向上。
+ * 返回 plugins/ 子目录路径，或 null（未找到 .studio-hub/ 或其中无 plugins/）
  */
 export function findProjectPluginsDir(startDir: string): string | null {
   let current = path.resolve(startDir);

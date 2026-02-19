@@ -1,7 +1,7 @@
 interface StudioEntry {
   readonly id: string;
   readonly placeName: string;
-  readonly type: "place" | "local" | "path";
+  readonly type: "place" | "local";
   readonly placeId?: number;
 }
 

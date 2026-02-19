@@ -254,10 +254,7 @@ function Runtime:loadPlugins()
 	if self._pluginsLoaded then return end
 	self._pluginsLoaded = true
 
-	-- 1. Load builtin plugins (builtins/) — topo sorted
-	self:_loadModuleFolder(script:FindFirstChild("builtins"))
-
-	-- 2. Load user plugins (plugins/) — topo sorted
+	-- Load plugins (plugins/) — topo sorted
 	self:_loadModuleFolder(script:FindFirstChild("plugins"))
 end
 

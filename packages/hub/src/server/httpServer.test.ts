@@ -367,7 +367,8 @@ describe("httpServer", () => {
         .send({ event: "selectionChanged", subscriberId: "sub-1" });
 
       expect(res.status).toBe(200);
-      expect(res.body.success).toBe(true);
+      expect(res.body.event).toBe("selectionChanged");
+      expect(res.body.subscriberId).toBe("sub-1");
     });
   });
 
@@ -394,7 +395,8 @@ describe("httpServer", () => {
         .send({ event: "selectionChanged", subscriberId: "sub-1" });
 
       expect(res.status).toBe(200);
-      expect(res.body.success).toBe(true);
+      expect(res.body.event).toBe("selectionChanged");
+      expect(res.body.subscriberId).toBe("sub-1");
     });
   });
 

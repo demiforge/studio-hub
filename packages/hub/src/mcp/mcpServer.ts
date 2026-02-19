@@ -30,17 +30,14 @@ function toMcpTools(pluginTools: ReadonlyArray<PluginToolDef>) {
         description:
           "目标 Studio ID（多个 Studio 连接时需要指定，单个 Studio 时可省略）",
       },
-    };
-
-    // 工具声明了 target → 添加 _target 框架参数
-    if (tool.target && tool.target.length > 0) {
-      extraProps._target = {
+      _target: {
         type: "string",
-        enum: [...tool.target],
-        description:
-          "执行目标（server 或 client），play 模式下用于指定脚本注入位置",
-      };
-    }
+        ...(tool.target && tool.target.length > 0
+          ? { enum: [...tool.target] }
+          : {}),
+        description: "执行环境：server / client（play 模式必填）",
+      },
+    };
 
     return {
       name: tool.name,

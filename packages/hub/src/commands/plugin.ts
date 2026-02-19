@@ -68,12 +68,18 @@ async function clonePluginRepo(source: string): Promise<string> {
   } else if (OWNER_REPO_RE.test(source)) {
     repoUrl = `https://github.com/${source}.git`;
   } else {
+    fs.rmSync(tmpDir, { recursive: true });
     throw new Error(`无效的插件源: ${source}`);
   }
 
-  execFileSync("git", ["clone", "--depth", "1", repoUrl, tmpDir], {
-    stdio: "pipe",
-  });
+  try {
+    execFileSync("git", ["clone", "--depth", "1", repoUrl, tmpDir], {
+      stdio: "pipe",
+    });
+  } catch (err) {
+    fs.rmSync(tmpDir, { recursive: true });
+    throw err;
+  }
   return tmpDir;
 }
 

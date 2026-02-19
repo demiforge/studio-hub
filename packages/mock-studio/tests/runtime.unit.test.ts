@@ -35,10 +35,10 @@ describe("Runtime Unit Tests (Lune)", () => {
       );
     });
 
-    console.log("[test-intercall stdout]", result.stdout);
-    if (result.stderr) console.log("[test-intercall stderr]", result.stderr);
-
-    expect(result.exitCode).toBe(0);
+    expect(
+      result.exitCode,
+      `stdout: ${result.stdout}\nstderr: ${result.stderr}`,
+    ).toBe(0);
     expect(result.stdout).toContain("PASS: InterCall test passed");
   });
 
@@ -69,10 +69,10 @@ describe("Runtime Unit Tests (Lune)", () => {
       );
     });
 
-    console.log("[test-plugin-deps stdout]", result.stdout);
-    if (result.stderr) console.log("[test-plugin-deps stderr]", result.stderr);
-
-    expect(result.exitCode).toBe(0);
+    expect(
+      result.exitCode,
+      `stdout: ${result.stdout}\nstderr: ${result.stderr}`,
+    ).toBe(0);
     expect(result.stdout).toContain("PASS: Plugin dependency test passed");
   });
 
@@ -103,10 +103,10 @@ describe("Runtime Unit Tests (Lune)", () => {
       );
     });
 
-    console.log("[test-notify stdout]", result.stdout);
-    if (result.stderr) console.log("[test-notify stderr]", result.stderr);
-
-    expect(result.exitCode).toBe(0);
+    expect(
+      result.exitCode,
+      `stdout: ${result.stdout}\nstderr: ${result.stderr}`,
+    ).toBe(0);
     expect(result.stdout).toContain("PASS: Notification API test passed");
   });
 });

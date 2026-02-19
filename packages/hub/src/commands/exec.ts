@@ -101,9 +101,7 @@ async function selectStudio(studioId?: string): Promise<string> {
   try {
     response = await fetch(`http://localhost:${PORT}/api/studios`);
   } catch {
-    throw new Error(
-      "Hub 服务未运行。请先启动: studio-hub serve",
-    );
+    throw new Error("Hub 服务未运行。请先启动: studio-hub serve");
   }
 
   if (!response.ok) {
@@ -196,13 +194,13 @@ export async function execCommand(args: ExecArgs): Promise<void> {
     };
 
     if (result.success) {
-      if (result.result !== undefined) {
-        const output =
-          typeof result.result === "string"
+      const output =
+        result.result === undefined
+          ? "null"
+          : typeof result.result === "string"
             ? result.result
             : JSON.stringify(result.result, null, 2);
-        console.log(output);
-      }
+      console.log(output);
     } else {
       console.error(`❌ ${result.error ?? "调用失败"}`);
       process.exit(1);

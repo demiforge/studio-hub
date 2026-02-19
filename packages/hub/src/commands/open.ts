@@ -97,7 +97,7 @@ export async function openStudio(opts: OpenOptions): Promise<void> {
   // 检查项目级 hub.json 配置
   const hubConfig = loadHubConfig(path.dirname(placePath));
   if (hubConfig) {
-    console.log(
+    console.error(
       `📋 项目配置: ${path.join(hubConfig.projectRoot, ".studio-hub", "hub.json")}`,
     );
 
@@ -120,12 +120,12 @@ export async function openStudio(opts: OpenOptions): Promise<void> {
 
   try {
     // Step 1: Inject runtime
-    console.log(`📦 注入 Runtime 到: ${placePath}`);
+    console.error(`📦 注入 Runtime 到: ${placePath}`);
     await injectRuntime(placePath, { extraPluginDirs, port: opts.port });
-    console.log("✅ Runtime 注入成功");
+    console.error("✅ Runtime 注入成功");
 
     // Step 2: Open in Roblox Studio via physical-operation
-    console.log("🚀 打开 Roblox Studio...");
+    console.error("🚀 打开 Roblox Studio...");
     const { openPlace } =
       await import("@white-dragon-tools/roblox-studio-physical-operation/studio-manager");
     const [openSuccess, openMessage] = await openPlace(placePath);
@@ -133,7 +133,7 @@ export async function openStudio(opts: OpenOptions): Promise<void> {
       console.error(`❌ 打开 Studio 失败: ${openMessage}`);
       process.exit(1);
     }
-    console.log(`✅ Studio 已打开: ${openMessage}`);
+    console.error(`✅ Studio 已打开: ${openMessage}`);
   } catch (err) {
     console.error("❌ 操作失败:", (err as Error).message);
     process.exit(1);

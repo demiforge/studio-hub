@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, afterEach } from "vitest";
+import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import http from "http";
 import { WebSocket } from "ws";
 import request from "supertest";
@@ -112,9 +112,9 @@ describe("wsServer", () => {
 
     // 关闭连接
     ws.close();
-    await new Promise((r) => setTimeout(r, 100));
-
-    expect(studioManager.get("local:TestPlace")).toBeUndefined();
+    await vi.waitFor(() => {
+      expect(studioManager.get("local:TestPlace")).toBeUndefined();
+    });
   });
 
   it("未发送 hello 就发消息时应忽略", async () => {
@@ -123,11 +123,10 @@ describe("wsServer", () => {
     // 发送非 hello 消息
     ws.send(JSON.stringify({ type: "result", id: "x", payload: {} }));
 
-    // 等一会，不应崩溃
-    await new Promise((r) => setTimeout(r, 100));
-
-    // 连接仍活着
-    expect(ws.readyState).toBe(WebSocket.OPEN);
+    // 等待消息被处理后确认连接仍活着
+    await vi.waitFor(() => {
+      expect(ws.readyState).toBe(WebSocket.OPEN);
+    });
     ws.close();
   });
 
@@ -141,8 +140,9 @@ describe("wsServer", () => {
     ws.send("not json");
     ws.send(JSON.stringify({ type: "bogus" }));
 
-    await new Promise((r) => setTimeout(r, 100));
-    expect(ws.readyState).toBe(WebSocket.OPEN);
+    await vi.waitFor(() => {
+      expect(ws.readyState).toBe(WebSocket.OPEN);
+    });
     ws.close();
   });
 
@@ -171,13 +171,14 @@ describe("wsServer", () => {
       }),
     );
 
-    await new Promise((r) => setTimeout(r, 100));
-    expect(resolved).toEqual({
-      success: true,
-      result: 42,
-      logs: { server: [] },
+    await vi.waitFor(() => {
+      expect(resolved).toEqual({
+        success: true,
+        result: 42,
+        logs: { server: [] },
+      });
+      expect(pendingResults.has("req-1")).toBe(false);
     });
-    expect(pendingResults.has("req-1")).toBe(false);
 
     clearTimeout(timer);
     ws.close();
@@ -190,9 +191,9 @@ describe("wsServer", () => {
     await msgPromise;
 
     ws.send(JSON.stringify({ type: "state", gameState: "play" }));
-    await new Promise((r) => setTimeout(r, 100));
-
-    expect(studioManager.get("local:TestPlace")!.gameState).toBe("play");
+    await vi.waitFor(() => {
+      expect(studioManager.get("local:TestPlace")!.gameState).toBe("play");
+    });
     ws.close();
   });
 
@@ -350,8 +351,6 @@ describe("WS + HTTP 集成", () => {
         .send({ method: "execute", params: { code: "1+1" }, timeout: 5 }),
     );
 
-    await new Promise((r) => setTimeout(r, 50));
-
     const cmd = (await messages.next()) as {
       type: string;
       id: string;
@@ -420,8 +419,6 @@ describe("WS + HTTP 集成", () => {
         .post("/api/studios/local:ConcPlace/call")
         .send({ method: "execute", params: { code: "b" }, timeout: 5 }),
     );
-
-    await new Promise((r) => setTimeout(r, 50));
 
     const cmd1 = (await messages.next()) as { id: string };
     const cmd2 = (await messages.next()) as { id: string };

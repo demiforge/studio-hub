@@ -949,11 +949,11 @@ describe("plugin commands", () => {
         "Repository not found",
       );
 
-      // Note: When clonePluginRepo fails, sourcePath is never assigned,
-      // so cleanup doesn't happen in finally block (sourcePath is undefined).
-      // This is expected behavior - mkdtemp creates dir but clone fails,
-      // leaving orphan temp dir (OS will clean up /tmp eventually).
-      expect(mockFs.rmSync).not.toHaveBeenCalled();
+      // clonePluginRepo 在 clone 失败时清理临时目录
+      expect(mockFs.rmSync).toHaveBeenCalledWith(
+        expect.stringContaining("hub-plugin-"),
+        { recursive: true },
+      );
     });
 
     it("应该处理无效的插件源格式", async () => {
